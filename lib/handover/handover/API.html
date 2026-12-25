@@ -1,0 +1,1190 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Annexe certificates API 1.2.0</title><style>body{font:15px/1.5 system-ui,sans-serif;max-width:64rem;margin:0 auto;padding:1rem;color:#1b1b1b}
+h2{margin-top:3rem;border-bottom:2px solid #ccc}
+h2.tag{text-transform:capitalize}
+section{border-top:1px solid #ddd;margin-top:1.5rem}
+table{border-collapse:collapse;width:100%;margin:.5rem 0}
+th,td{border:1px solid #ddd;padding:.3rem .5rem;text-align:left;vertical-align:top}
+td p{margin:0}
+code,pre{font:13px ui-monospace,monospace;overflow-wrap:anywhere}
+pre{background:#f5f5f5;padding:.7rem;white-space:pre-wrap}
+.live,.planned{font-size:12px;padding:0 .4rem;border-radius:3px}
+.live{background:#d8f0d8}.planned{background:#fbe8c2}
+.req{color:#a33;font-size:12px}</style></head><body><h1>Annexe certificates API, contract 1.2.0</h1><p>How to connect is in <a href="README.md">README.md</a>. The files it names (changelog, open questions) are next to this page: read api/CHANGELOG.md below as CHANGELOG.md, and api/HANDOVER.md as README.md.</p><p>The contract between the backend, the web frontend and the mobile app. It describes the finished application.
+Read api/HANDOVER.md first, and api/CHANGELOG.md for what changed.</p><p>Status. <code>x-status: live</code> works today. <code>x-status: planned</code> answers 501 <code>not_implemented</code>, and can still change
+through a new contract version. A field or parameter marked <code>x-status: planned</code> on a live operation is not accepted
+or returned yet. <code>x-step</code> is the build step. <code>x-open-questions</code> points to api/OPEN-QUESTIONS.md: what is not defined
+there must not be assumed.</p><p>Roles. <code>x-roles</code> lists who may call an operation, or is <code>public</code>.</p><p>Sessions. A web client uses the cookie set by login. A mobile or tablet client signs in with <code>client: mobile</code>
+and sends <code>Authorization: Bearer &lt;token&gt;</code>.</p><p>Errors are <code>application/problem+json</code>. Translate <code>code</code>, not <code>title</code>. <code>x-error-codes</code> lists the codes of each
+operation by status. <code>fields</code> maps a field name to a reason. Any path can also answer 404 <code>not_found</code> or 405
+<code>method_not_allowed</code>; when a service is down the gateway answers 502, 503 or 504 without a problem body.</p><p>Compatibility. New operations, fields, enum values and error codes can appear without a new major version.
+Ignore unknown fields, and treat an unknown enum value or error code as a general case.</p><p>Lists return <code>items</code>, and <code>nextCursor</code> while there are more. Changes send the <code>version</code> last read; 409 means
+read again. Dates are ISO 8601, times are UTC.</p><h2 id="routes">Routes: 20 live, 41 planned</h2><table><tr><th>Route</th><th>Status</th><th>Roles</th><th>What it does</th></tr><tr><th colspan="4">auth</th></tr><tr><td><a href="#post-api-auth-login"><code>POST /api/auth/login</code></a></td><td><span class="live">live</span></td><td>public</td><td>Sign in</td></tr><tr><td><a href="#post-api-auth-logout"><code>POST /api/auth/logout</code></a></td><td><span class="live">live</span></td><td>admin, caid, counter, reception, auxiliaire, kiosk, governor</td><td>Sign out on this device</td></tr><tr><td><a href="#get-api-auth-me"><code>GET /api/auth/me</code></a></td><td><span class="live">live</span></td><td>admin, caid, counter, reception, auxiliaire, kiosk, governor</td><td>The signed-in user</td></tr><tr><td><a href="#put-api-auth-password"><code>PUT /api/auth/password</code></a></td><td><span class="live">live</span></td><td>admin, caid, counter, reception, auxiliaire, kiosk, governor</td><td>Change my password. Signs me out on my other devices</td></tr><tr><th colspan="4">users</th></tr><tr><td><a href="#get-api-users"><code>GET /api/users</code></a></td><td><span class="live">live</span></td><td>admin</td><td>List and search accounts, ordered by username</td></tr><tr><td><a href="#post-api-users"><code>POST /api/users</code></a></td><td><span class="live">live</span></td><td>admin</td><td>Create an account or a tablet</td></tr><tr><td><a href="#get-api-users-id"><code>GET /api/users/{id}</code></a></td><td><span class="live">live</span></td><td>admin</td><td>One account, with lockedUntil after failed sign-ins</td></tr><tr><td><a href="#patch-api-users-id"><code>PATCH /api/users/{id}</code></a></td><td><span class="live">live</span></td><td>admin</td><td>Change the name, roles or annexe, disable or enable</td></tr><tr><td><a href="#post-api-users-id-password"><code>POST /api/users/{id}/password</code></a></td><td><span class="live">live</span></td><td>admin</td><td>Give a new temporary password</td></tr><tr><td><a href="#post-api-users-id-unlock"><code>POST /api/users/{id}/unlock</code></a></td><td><span class="live">live</span></td><td>admin</td><td>Forget the failed sign-ins</td></tr><tr><td><a href="#get-api-users-id-sessions"><code>GET /api/users/{id}/sessions</code></a></td><td><span class="live">live</span></td><td>admin</td><td>Active sessions, last used first</td></tr><tr><td><a href="#delete-api-users-id-sessions"><code>DELETE /api/users/{id}/sessions</code></a></td><td><span class="live">live</span></td><td>admin</td><td>Sign the user out everywhere</td></tr><tr><td><a href="#delete-api-users-id-sessions-sessionId"><code>DELETE /api/users/{id}/sessions/{sessionId}</code></a></td><td><span class="live">live</span></td><td>admin</td><td>End one session</td></tr><tr><th colspan="4">staff</th></tr><tr><td><a href="#get-api-staff"><code>GET /api/staff</code></a></td><td><span class="planned">planned</span></td><td>caid, admin</td><td>Staff of one annexe</td></tr><tr><td><a href="#post-api-staff"><code>POST /api/staff</code></a></td><td><span class="planned">planned</span></td><td>caid, admin</td><td>Add a staff member</td></tr><tr><td><a href="#patch-api-staff-id"><code>PATCH /api/staff/{id}</code></a></td><td><span class="planned">planned</span></td><td>caid, admin</td><td>Change, disable or enable a staff member</td></tr><tr><th colspan="4">territory</th></tr><tr><td><a href="#get-api-territory-quartiers"><code>GET /api/territory/quartiers</code></a></td><td><span class="live">live</span></td><td>admin, caid, counter, reception, auxiliaire, kiosk</td><td>Quartiers that can be picked as an address</td></tr><tr><td><a href="#post-api-territory-quartiers"><code>POST /api/territory/quartiers</code></a></td><td><span class="planned">planned</span></td><td>admin</td><td>Add a quartier to an annexe</td></tr><tr><td><a href="#patch-api-territory-quartiers-id"><code>PATCH /api/territory/quartiers/{id}</code></a></td><td><span class="planned">planned</span></td><td>admin</td><td>Rename, deactivate or reactivate</td></tr><tr><td><a href="#get-api-territory-offices"><code>GET /api/territory/offices</code></a></td><td><span class="live">live</span></td><td>admin, caid, counter, reception, auxiliaire, kiosk</td><td>Every annexe, ordered by French name</td></tr><tr><td><a href="#post-api-territory-offices"><code>POST /api/territory/offices</code></a></td><td><span class="live">live</span></td><td>admin</td><td>Add an annexe</td></tr><tr><td><a href="#patch-api-territory-offices-id"><code>PATCH /api/territory/offices/{id}</code></a></td><td><span class="live">live</span></td><td>admin</td><td>Rename an annexe</td></tr><tr><td><a href="#get-api-territory-sectors"><code>GET /api/territory/sectors</code></a></td><td><span class="planned">planned</span></td><td>auxiliaire, counter, caid, admin</td><td>Sectors</td></tr><tr><td><a href="#post-api-territory-sectors"><code>POST /api/territory/sectors</code></a></td><td><span class="planned">planned</span></td><td>admin</td><td>Add a sector</td></tr><tr><td><a href="#patch-api-territory-sectors-id"><code>PATCH /api/territory/sectors/{id}</code></a></td><td><span class="planned">planned</span></td><td>admin</td><td>Rename, change the quartiers, deactivate or reactivate</td></tr><tr><td><a href="#get-api-territory-assignments"><code>GET /api/territory/assignments</code></a></td><td><span class="planned">planned</span></td><td>caid, admin</td><td>Which auxiliaire has which sectors</td></tr><tr><td><a href="#put-api-territory-assignments-userId"><code>PUT /api/territory/assignments/{userId}</code></a></td><td><span class="planned">planned</span></td><td>caid, admin</td><td>Replace an auxiliaire&#39;s sectors</td></tr><tr><th colspan="4">kiosk</th></tr><tr><td><a href="#post-api-kiosk-lookup"><code>POST /api/kiosk/lookup</code></a></td><td><span class="planned">planned</span></td><td>kiosk</td><td>Find the citizen by CIN</td></tr><tr><td><a href="#post-api-kiosk-citizens"><code>POST /api/kiosk/citizens</code></a></td><td><span class="planned">planned</span></td><td>kiosk</td><td>Register a new citizen</td></tr><tr><td><a href="#post-api-kiosk-requests"><code>POST /api/kiosk/requests</code></a></td><td><span class="planned">planned</span></td><td>kiosk</td><td>Ask for a certificate</td></tr><tr><th colspan="4">citizens</th></tr><tr><td><a href="#get-api-citizens"><code>GET /api/citizens</code></a></td><td><span class="planned">planned</span></td><td>reception, counter</td><td>Search by CIN, other ID number or name, in all annexes</td></tr><tr><td><a href="#post-api-citizens"><code>POST /api/citizens</code></a></td><td><span class="planned">planned</span></td><td>reception, counter</td><td>Register a new citizen</td></tr><tr><td><a href="#get-api-citizens-id"><code>GET /api/citizens/{id}</code></a></td><td><span class="live">live</span></td><td>reception, counter</td><td>One citizen of any annexe. Outside your own, this is audited</td></tr><tr><td><a href="#patch-api-citizens-id"><code>PATCH /api/citizens/{id}</code></a></td><td><span class="live">live</span></td><td>reception, counter</td><td>Change the address. Other fields are planned</td></tr><tr><th colspan="4">files</th></tr><tr><td><a href="#post-api-files"><code>POST /api/files</code></a></td><td><span class="planned">planned</span></td><td>kiosk, reception, auxiliaire, counter</td><td>Upload up to 20 JPEG, PNG or PDF files of 10 MB each</td></tr><tr><td><a href="#get-api-files-id"><code>GET /api/files/{id}</code></a></td><td><span class="planned">planned</span></td><td>admin, caid, counter, reception, auxiliaire, kiosk</td><td>Download a file</td></tr><tr><th colspan="4">requests</th></tr><tr><td><a href="#get-api-requests"><code>GET /api/requests</code></a></td><td><span class="planned">planned</span></td><td>reception, counter</td><td>Search past requests of my annexe</td></tr><tr><td><a href="#post-api-requests"><code>POST /api/requests</code></a></td><td><span class="planned">planned</span></td><td>reception</td><td>Create a request for a citizen</td></tr><tr><td><a href="#get-api-requests-queue"><code>GET /api/requests/queue</code></a></td><td><span class="planned">planned</span></td><td>auxiliaire, counter</td><td>My work. Refresh it every 30 s</td></tr><tr><td><a href="#get-api-requests-queue-count"><code>GET /api/requests/queue/count</code></a></td><td><span class="planned">planned</span></td><td>auxiliaire, counter</td><td>Number of requests waiting for me</td></tr><tr><td><a href="#get-api-requests-unassigned"><code>GET /api/requests/unassigned</code></a></td><td><span class="live">live</span></td><td>caid</td><td>Submitted requests of my annexe whose quartier has no active auxiliaire</td></tr><tr><td><a href="#get-api-requests-id"><code>GET /api/requests/{id}</code></a></td><td><span class="planned">planned</span></td><td>reception, auxiliaire, counter, caid</td><td>One request with its history</td></tr><tr><td><a href="#post-api-requests-id-validate"><code>POST /api/requests/{id}/validate</code></a></td><td><span class="planned">planned</span></td><td>auxiliaire</td><td>The facts are right</td></tr><tr><td><a href="#post-api-requests-id-refuse"><code>POST /api/requests/{id}/refuse</code></a></td><td><span class="planned">planned</span></td><td>auxiliaire</td><td>The facts are wrong</td></tr><tr><td><a href="#post-api-requests-id-print"><code>POST /api/requests/{id}/print</code></a></td><td><span class="planned">planned</span></td><td>counter</td><td>Get the data to print, and record the printing</td></tr><tr><td><a href="#post-api-requests-id-id-check"><code>POST /api/requests/{id}/id-check</code></a></td><td><span class="planned">planned</span></td><td>counter</td><td>I have checked the ID card</td></tr><tr><td><a href="#post-api-requests-id-sign"><code>POST /api/requests/{id}/sign</code></a></td><td><span class="planned">planned</span></td><td>counter</td><td>The caïd has signed the paper</td></tr><tr><td><a href="#post-api-requests-id-reject"><code>POST /api/requests/{id}/reject</code></a></td><td><span class="planned">planned</span></td><td>counter</td><td>Refused by the counter or the caïd</td></tr><tr><td><a href="#post-api-requests-id-deliver"><code>POST /api/requests/{id}/deliver</code></a></td><td><span class="planned">planned</span></td><td>counter</td><td>Handed to the citizen</td></tr><tr><td><a href="#post-api-requests-id-cancel"><code>POST /api/requests/{id}/cancel</code></a></td><td><span class="planned">planned</span></td><td>reception, counter</td><td>Cancel</td></tr><tr><th colspan="4">settings</th></tr><tr><td><a href="#get-api-certificate-types"><code>GET /api/certificate-types</code></a></td><td><span class="planned">planned</span></td><td>admin, caid, counter, reception, auxiliaire, kiosk</td><td>List certificate types</td></tr><tr><td><a href="#post-api-certificate-types"><code>POST /api/certificate-types</code></a></td><td><span class="planned">planned</span></td><td>admin</td><td>Add a certificate type</td></tr><tr><td><a href="#patch-api-certificate-types-id"><code>PATCH /api/certificate-types/{id}</code></a></td><td><span class="planned">planned</span></td><td>admin</td><td>Edit, deactivate or reactivate a certificate type</td></tr><tr><td><a href="#get-api-refusal-reasons"><code>GET /api/refusal-reasons</code></a></td><td><span class="planned">planned</span></td><td>admin, caid, counter, reception, auxiliaire, kiosk</td><td>List refusal reasons</td></tr><tr><td><a href="#post-api-refusal-reasons"><code>POST /api/refusal-reasons</code></a></td><td><span class="planned">planned</span></td><td>admin</td><td>Add a refusal reason</td></tr><tr><td><a href="#patch-api-refusal-reasons-id"><code>PATCH /api/refusal-reasons/{id}</code></a></td><td><span class="planned">planned</span></td><td>admin</td><td>Edit, deactivate or reactivate a refusal reason</td></tr><tr><th colspan="4">messages</th></tr><tr><td><a href="#get-api-messages"><code>GET /api/messages</code></a></td><td><span class="planned">planned</span></td><td>counter</td><td>SMS of my annexe, newest first</td></tr><tr><td><a href="#post-api-messages-id-retry"><code>POST /api/messages/{id}/retry</code></a></td><td><span class="planned">planned</span></td><td>counter</td><td>Send a failed SMS again</td></tr><tr><th colspan="4">audit</th></tr><tr><td><a href="#get-api-audit-accounts"><code>GET /api/audit/accounts</code></a></td><td><span class="planned">planned</span></td><td>admin</td><td>Admin actions on accounts</td></tr><tr><td><a href="#get-api-audit-territory"><code>GET /api/audit/territory</code></a></td><td><span class="planned">planned</span></td><td>admin</td><td>Admin actions on the territory</td></tr><tr><td><a href="#get-api-audit-citizens"><code>GET /api/audit/citizens</code></a></td><td><span class="planned">planned</span></td><td>admin</td><td>Views and changes of citizens of another annexe</td></tr></table><p><a href="#schemas">Schemas</a></p><h2 class="tag">auth</h2><section id="post-api-auth-login"><h3><code>POST /api/auth/login</code> <span class="live">live</span></h3><p><b>Sign in</b></p><p>After 5 failures the account and device wait 30 s, doubling up to 15 minutes; see the Retry-After header. temporary_password_expired: ask an admin for a new password.</p><p>Roles: public.</p><h4>Request body</h4><p><code>application/json</code>: object</p><table><tr><th>Field</th><th>Type</th><th>Notes</th></tr><tr><td><code>username</code> <span class="req">required</span></td><td>string</td><td>maxLength: <code>100</code></td></tr><tr><td><code>password</code> <span class="req">required</span></td><td>string</td><td>maxLength: <code>200</code></td></tr><tr><td><code>client</code></td><td>string</td><td><p>web (default) gets a cookie, mobile gets the token in the answer</p>one of: <code>web, mobile</code></td></tr></table><details><summary>Example</summary><pre>{
+  &#34;client&#34;: &#34;mobile&#34;,
+  &#34;password&#34;: &#34;my password 1&#34;,
+  &#34;username&#34;: &#34;aux1&#34;
+}</pre></details><h4>Answers</h4><p><b>200</b> OK</p><p><code>application/json</code>: <a href="#schema-LoginResult">LoginResult</a></p><details><summary>Example</summary><pre>{
+  &#34;expiresAt&#34;: &#34;2026-12-24T21:00:00Z&#34;,
+  &#34;token&#34;: &#34;EXAMPLE-SESSION-TOKEN&#34;,
+  &#34;user&#34;: {
+    &#34;active&#34;: true,
+    &#34;id&#34;: &#34;K3QF7Z2MXA&#34;,
+    &#34;mustChangePassword&#34;: false,
+    &#34;name&#34;: &#34;Sara Alami&#34;,
+    &#34;officeId&#34;: &#34;annexe-1&#34;,
+    &#34;quartierIds&#34;: [
+      &#34;q-1a&#34;
+    ],
+    &#34;roles&#34;: [
+      &#34;auxiliaire&#34;
+    ],
+    &#34;sectorIds&#34;: [
+      &#34;s-1&#34;
+    ],
+    &#34;username&#34;: &#34;aux1&#34;,
+    &#34;version&#34;: 3
+  }
+}</pre></details><p><b>400</b> <code>bad_json</code></p><p><b>401</b> <code>bad_login, temporary_password_expired</code></p><p><b>403</b> <code>cross_site</code></p><p><b>413</b> <code>too_large</code></p><p><b>422</b> <code>invalid_fields</code></p><p><b>429</b> <code>too_many_attempts</code></p><p><b>500</b> <code>internal</code></p></section><section id="post-api-auth-logout"><h3><code>POST /api/auth/logout</code> <span class="live">live</span></h3><p><b>Sign out on this device</b></p><p>Roles: admin, caid, counter, reception, auxiliaire, kiosk, governor.</p><h4>Answers</h4><p><b>204</b> Done, no content</p><p><b>401</b> <code>not_signed_in</code></p><p><b>403</b> <code>forbidden, password_change_required, cross_site</code></p><p><b>500</b> <code>internal</code></p></section><section id="get-api-auth-me"><h3><code>GET /api/auth/me</code> <span class="live">live</span></h3><p><b>The signed-in user</b></p><p>Roles: admin, caid, counter, reception, auxiliaire, kiosk, governor.</p><h4>Answers</h4><p><b>200</b> OK</p><p><code>application/json</code>: <a href="#schema-User">User</a></p><details><summary>Example</summary><pre>{
+  &#34;active&#34;: true,
+  &#34;id&#34;: &#34;K3QF7Z2MXA&#34;,
+  &#34;mustChangePassword&#34;: false,
+  &#34;name&#34;: &#34;Sara Alami&#34;,
+  &#34;officeId&#34;: &#34;annexe-1&#34;,
+  &#34;quartierIds&#34;: [
+    &#34;q-1a&#34;
+  ],
+  &#34;roles&#34;: [
+    &#34;auxiliaire&#34;
+  ],
+  &#34;sectorIds&#34;: [
+    &#34;s-1&#34;
+  ],
+  &#34;username&#34;: &#34;aux1&#34;,
+  &#34;version&#34;: 3
+}</pre></details><p><b>401</b> <code>not_signed_in</code></p><p><b>403</b> <code>forbidden, password_change_required</code></p><p><b>500</b> <code>internal</code></p></section><section id="put-api-auth-password"><h3><code>PUT /api/auth/password</code> <span class="live">live</span></h3><p><b>Change my password. Signs me out on my other devices</b></p><p>fields.current: wrong. fields.new: too_short, too_long or same.</p><p>Roles: admin, caid, counter, reception, auxiliaire, kiosk, governor.</p><h4>Request body</h4><p><code>application/json</code>: object</p><table><tr><th>Field</th><th>Type</th><th>Notes</th></tr><tr><td><code>current</code> <span class="req">required</span></td><td>string</td><td>maxLength: <code>200</code></td></tr><tr><td><code>new</code> <span class="req">required</span></td><td>string</td><td>minLength: <code>10</code>; maxLength: <code>200</code></td></tr></table><details><summary>Example</summary><pre>{
+  &#34;current&#34;: &#34;temporary pass 1&#34;,
+  &#34;new&#34;: &#34;my own password 1&#34;
+}</pre></details><h4>Answers</h4><p><b>204</b> Done, no content</p><p><b>400</b> <code>bad_json</code></p><p><b>401</b> <code>temporary_password_expired, not_signed_in</code></p><p><b>403</b> <code>forbidden, password_change_required, cross_site</code></p><p><b>409</b> <code>version_conflict</code></p><p><b>413</b> <code>too_large</code></p><p><b>422</b> <code>invalid_fields</code></p><p><b>429</b> <code>too_many_attempts</code></p><p><b>500</b> <code>internal</code></p></section><h2 class="tag">users</h2><section id="get-api-users"><h3><code>GET /api/users</code> <span class="live">live</span></h3><p><b>List and search accounts, ordered by username</b></p><p>Roles: admin.</p><h4>Parameters</h4><table><tr><th>Name</th><th>In</th><th>Type</th><th>Notes</th></tr><tr><td><code>role</code></td><td>query</td><td><a href="#schema-Role">Role</a></td><td></td></tr><tr><td><code>officeId</code></td><td>query</td><td>string</td><td></td></tr><tr><td><code>active</code></td><td>query</td><td>boolean</td><td></td></tr><tr><td><code>q</code></td><td>query</td><td>string</td><td><p>Part of the name or username</p>maxLength: <code>100</code></td></tr><tr><td><code>cursor</code></td><td>query</td><td>string</td><td><p>nextCursor of the previous page. 50 items per page</p></td></tr></table><h4>Answers</h4><p><b>200</b> OK</p><p><code>application/json</code>: object</p><table><tr><th>Field</th><th>Type</th><th>Notes</th></tr><tr><td><code>items</code> <span class="req">required</span></td><td>list of <a href="#schema-Account">Account</a></td><td></td></tr><tr><td><code>nextCursor</code></td><td>string</td><td><p>Absent on the last page</p></td></tr></table><details><summary>Example</summary><pre>{
+  &#34;items&#34;: [
+    {
+      &#34;active&#34;: true,
+      &#34;createdAt&#34;: &#34;2026-12-24T09:00:00Z&#34;,
+      &#34;id&#34;: &#34;K3QF7Z2MXA&#34;,
+      &#34;mustChangePassword&#34;: false,
+      &#34;name&#34;: &#34;Sara Alami&#34;,
+      &#34;officeId&#34;: &#34;annexe-1&#34;,
+      &#34;quartierIds&#34;: [
+        &#34;q-1a&#34;
+      ],
+      &#34;roles&#34;: [
+        &#34;auxiliaire&#34;
+      ],
+      &#34;sectorIds&#34;: [
+        &#34;s-1&#34;
+      ],
+      &#34;updatedAt&#34;: &#34;2026-12-24T09:00:00Z&#34;,
+      &#34;username&#34;: &#34;aux1&#34;,
+      &#34;version&#34;: 3
+    }
+  ]
+}</pre></details><p><b>401</b> <code>not_signed_in</code></p><p><b>403</b> <code>forbidden, password_change_required</code></p><p><b>422</b> <code>invalid_fields</code></p><p><b>500</b> <code>internal</code></p></section><section id="post-api-users"><h3><code>POST /api/users</code> <span class="live">live</span></h3><p><b>Create an account or a tablet</b></p><p>The password is temporary: it must be changed at the first sign-in and stops working after 72 hours. A tablet (role kiosk) is exempt. kiosk and governor hold no other role, and a governor has no annexe. fields: roles kiosk_alone or governor_alone, officeId required, unknown or not_allowed.</p><p>Roles: admin.</p><h4>Request body</h4><p><code>application/json</code>: object</p><table><tr><th>Field</th><th>Type</th><th>Notes</th></tr><tr><td><code>name</code> <span class="req">required</span></td><td>string</td><td>maxLength: <code>100</code></td></tr><tr><td><code>username</code> <span class="req">required</span></td><td>string</td><td><p>Case does not matter. It cannot be changed later</p>pattern: <code>^[a-z0-9][a-z0-9._-]{2,31}$</code></td></tr><tr><td><code>roles</code> <span class="req">required</span></td><td>list of <a href="#schema-Role">Role</a></td><td>minItems: <code>1</code></td></tr><tr><td><code>officeId</code></td><td>string</td><td><p>Required unless the only role is admin. Not allowed for a governor</p></td></tr><tr><td><code>password</code> <span class="req">required</span></td><td>string</td><td>minLength: <code>10</code>; maxLength: <code>200</code></td></tr></table><details><summary>Example</summary><pre>{
+  &#34;name&#34;: &#34;Sara Alami&#34;,
+  &#34;officeId&#34;: &#34;annexe-1&#34;,
+  &#34;password&#34;: &#34;temporary pass 1&#34;,
+  &#34;roles&#34;: [
+    &#34;auxiliaire&#34;
+  ],
+  &#34;username&#34;: &#34;aux1&#34;
+}</pre></details><h4>Answers</h4><p><b>201</b> Created</p><p><code>application/json</code>: <a href="#schema-Account">Account</a></p><details><summary>Example</summary><pre>{
+  &#34;active&#34;: true,
+  &#34;createdAt&#34;: &#34;2026-12-24T09:00:00Z&#34;,
+  &#34;id&#34;: &#34;K3QF7Z2MXA&#34;,
+  &#34;mustChangePassword&#34;: false,
+  &#34;name&#34;: &#34;Sara Alami&#34;,
+  &#34;officeId&#34;: &#34;annexe-1&#34;,
+  &#34;quartierIds&#34;: [
+    &#34;q-1a&#34;
+  ],
+  &#34;roles&#34;: [
+    &#34;auxiliaire&#34;
+  ],
+  &#34;sectorIds&#34;: [
+    &#34;s-1&#34;
+  ],
+  &#34;updatedAt&#34;: &#34;2026-12-24T09:00:00Z&#34;,
+  &#34;username&#34;: &#34;aux1&#34;,
+  &#34;version&#34;: 3
+}</pre></details><p><b>400</b> <code>bad_json</code></p><p><b>401</b> <code>not_signed_in</code></p><p><b>403</b> <code>forbidden, password_change_required, cross_site</code></p><p><b>409</b> <code>username_taken</code></p><p><b>413</b> <code>too_large</code></p><p><b>422</b> <code>invalid_fields</code></p><p><b>500</b> <code>internal</code></p><p><b>503</b> <code>territory_unavailable</code></p></section><section id="get-api-users-id"><h3><code>GET /api/users/{id}</code> <span class="live">live</span></h3><p><b>One account, with lockedUntil after failed sign-ins</b></p><p>Roles: admin.</p><h4>Parameters</h4><table><tr><th>Name</th><th>In</th><th>Type</th><th>Notes</th></tr><tr><td><code>id</code> <span class="req">required</span></td><td>path</td><td>string</td><td></td></tr></table><h4>Answers</h4><p><b>200</b> OK</p><p><code>application/json</code>: <a href="#schema-Account">Account</a></p><details><summary>Example</summary><pre>{
+  &#34;active&#34;: true,
+  &#34;createdAt&#34;: &#34;2026-12-24T09:00:00Z&#34;,
+  &#34;id&#34;: &#34;K3QF7Z2MXA&#34;,
+  &#34;mustChangePassword&#34;: false,
+  &#34;name&#34;: &#34;Sara Alami&#34;,
+  &#34;officeId&#34;: &#34;annexe-1&#34;,
+  &#34;quartierIds&#34;: [
+    &#34;q-1a&#34;
+  ],
+  &#34;roles&#34;: [
+    &#34;auxiliaire&#34;
+  ],
+  &#34;sectorIds&#34;: [
+    &#34;s-1&#34;
+  ],
+  &#34;updatedAt&#34;: &#34;2026-12-24T09:00:00Z&#34;,
+  &#34;username&#34;: &#34;aux1&#34;,
+  &#34;version&#34;: 3
+}</pre></details><p><b>401</b> <code>not_signed_in</code></p><p><b>403</b> <code>forbidden, password_change_required</code></p><p><b>404</b> <code>not_found</code></p><p><b>500</b> <code>internal</code></p></section><section id="patch-api-users-id"><h3><code>PATCH /api/users/{id}</code> <span class="live">live</span></h3><p><b>Change the name, roles or annexe, disable or enable</b></p><p>Send version and only the fields to change. Changing roles or annexe, or disabling, ends the user&#39;s sessions. Disabling suspends an auxiliaire&#39;s sectors and enabling restores them. Losing the auxiliaire role or changing annexe removes them. A tablet or governor account cannot be turned into another kind, or the reverse.</p><p>Roles: admin.</p><h4>Parameters</h4><table><tr><th>Name</th><th>In</th><th>Type</th><th>Notes</th></tr><tr><td><code>id</code> <span class="req">required</span></td><td>path</td><td>string</td><td></td></tr></table><h4>Request body</h4><p><code>application/json</code>: object</p><table><tr><th>Field</th><th>Type</th><th>Notes</th></tr><tr><td><code>version</code> <span class="req">required</span></td><td>integer</td><td>format: <code>int64</code></td></tr><tr><td><code>name</code></td><td>string</td><td>maxLength: <code>100</code></td></tr><tr><td><code>roles</code></td><td>list of <a href="#schema-Role">Role</a></td><td>minItems: <code>1</code></td></tr><tr><td><code>officeId</code></td><td>string</td><td></td></tr><tr><td><code>active</code></td><td>boolean</td><td></td></tr></table><details><summary>Example</summary><pre>{
+  &#34;active&#34;: false,
+  &#34;version&#34;: 3
+}</pre></details><h4>Answers</h4><p><b>200</b> OK</p><p><code>application/json</code>: <a href="#schema-Account">Account</a></p><details><summary>Example</summary><pre>{
+  &#34;active&#34;: true,
+  &#34;createdAt&#34;: &#34;2026-12-24T09:00:00Z&#34;,
+  &#34;id&#34;: &#34;K3QF7Z2MXA&#34;,
+  &#34;mustChangePassword&#34;: false,
+  &#34;name&#34;: &#34;Sara Alami&#34;,
+  &#34;officeId&#34;: &#34;annexe-1&#34;,
+  &#34;quartierIds&#34;: [
+    &#34;q-1a&#34;
+  ],
+  &#34;roles&#34;: [
+    &#34;auxiliaire&#34;
+  ],
+  &#34;sectorIds&#34;: [
+    &#34;s-1&#34;
+  ],
+  &#34;updatedAt&#34;: &#34;2026-12-24T09:00:00Z&#34;,
+  &#34;username&#34;: &#34;aux1&#34;,
+  &#34;version&#34;: 3
+}</pre></details><p><b>400</b> <code>bad_json</code></p><p><b>401</b> <code>not_signed_in</code></p><p><b>403</b> <code>forbidden, password_change_required, cross_site</code></p><p><b>404</b> <code>not_found</code></p><p><b>409</b> <code>version_conflict, cannot_disable_self, cannot_remove_own_admin, kiosk_conversion, governor_conversion</code></p><p><b>413</b> <code>too_large</code></p><p><b>422</b> <code>invalid_fields</code></p><p><b>500</b> <code>internal</code></p><p><b>503</b> <code>territory_unavailable</code></p></section><section id="post-api-users-id-password"><h3><code>POST /api/users/{id}/password</code> <span class="live">live</span></h3><p><b>Give a new temporary password</b></p><p>Ends the user&#39;s sessions and unlocks the account. For your own account use PUT /api/auth/password. A tablet&#39;s password is not temporary.</p><p>Roles: admin.</p><h4>Parameters</h4><table><tr><th>Name</th><th>In</th><th>Type</th><th>Notes</th></tr><tr><td><code>id</code> <span class="req">required</span></td><td>path</td><td>string</td><td></td></tr></table><h4>Request body</h4><p><code>application/json</code>: object</p><table><tr><th>Field</th><th>Type</th><th>Notes</th></tr><tr><td><code>password</code> <span class="req">required</span></td><td>string</td><td>minLength: <code>10</code>; maxLength: <code>200</code></td></tr></table><details><summary>Example</summary><pre>{
+  &#34;password&#34;: &#34;temporary pass 2&#34;
+}</pre></details><h4>Answers</h4><p><b>204</b> Done, no content</p><p><b>400</b> <code>bad_json</code></p><p><b>401</b> <code>not_signed_in</code></p><p><b>403</b> <code>forbidden, password_change_required, cross_site</code></p><p><b>404</b> <code>not_found</code></p><p><b>409</b> <code>cannot_reset_self, version_conflict</code></p><p><b>413</b> <code>too_large</code></p><p><b>422</b> <code>invalid_fields</code></p><p><b>500</b> <code>internal</code></p></section><section id="post-api-users-id-unlock"><h3><code>POST /api/users/{id}/unlock</code> <span class="live">live</span></h3><p><b>Forget the failed sign-ins</b></p><p>Roles: admin.</p><h4>Parameters</h4><table><tr><th>Name</th><th>In</th><th>Type</th><th>Notes</th></tr><tr><td><code>id</code> <span class="req">required</span></td><td>path</td><td>string</td><td></td></tr></table><h4>Answers</h4><p><b>204</b> Done, no content</p><p><b>401</b> <code>not_signed_in</code></p><p><b>403</b> <code>forbidden, password_change_required, cross_site</code></p><p><b>404</b> <code>not_found</code></p><p><b>500</b> <code>internal</code></p></section><section id="get-api-users-id-sessions"><h3><code>GET /api/users/{id}/sessions</code> <span class="live">live</span></h3><p><b>Active sessions, last used first</b></p><p>Roles: admin.</p><h4>Parameters</h4><table><tr><th>Name</th><th>In</th><th>Type</th><th>Notes</th></tr><tr><td><code>id</code> <span class="req">required</span></td><td>path</td><td>string</td><td></td></tr></table><h4>Answers</h4><p><b>200</b> OK</p><p><code>application/json</code>: object</p><table><tr><th>Field</th><th>Type</th><th>Notes</th></tr><tr><td><code>items</code> <span class="req">required</span></td><td>list of <a href="#schema-Session">Session</a></td><td></td></tr></table><details><summary>Example</summary><pre>{
+  &#34;items&#34;: [
+    {
+      &#34;client&#34;: &#34;web&#34;,
+      &#34;createdAt&#34;: &#34;2026-12-24T09:00:00Z&#34;,
+      &#34;expiresAt&#34;: &#34;2026-12-24T21:00:00Z&#34;,
+      &#34;id&#34;: &#34;P9D4KQ&#34;,
+      &#34;ip&#34;: &#34;10.0.0.7&#34;,
+      &#34;lastSeenAt&#34;: &#34;2026-12-24T09:30:00Z&#34;,
+      &#34;userAgent&#34;: &#34;Mozilla/5.0&#34;
+    }
+  ]
+}</pre></details><p><b>401</b> <code>not_signed_in</code></p><p><b>403</b> <code>forbidden, password_change_required</code></p><p><b>404</b> <code>not_found</code></p><p><b>500</b> <code>internal</code></p></section><section id="delete-api-users-id-sessions"><h3><code>DELETE /api/users/{id}/sessions</code> <span class="live">live</span></h3><p><b>Sign the user out everywhere</b></p><p>Roles: admin.</p><h4>Parameters</h4><table><tr><th>Name</th><th>In</th><th>Type</th><th>Notes</th></tr><tr><td><code>id</code> <span class="req">required</span></td><td>path</td><td>string</td><td></td></tr></table><h4>Answers</h4><p><b>204</b> Done, no content</p><p><b>401</b> <code>not_signed_in</code></p><p><b>403</b> <code>forbidden, password_change_required, cross_site</code></p><p><b>404</b> <code>not_found</code></p><p><b>500</b> <code>internal</code></p></section><section id="delete-api-users-id-sessions-sessionId"><h3><code>DELETE /api/users/{id}/sessions/{sessionId}</code> <span class="live">live</span></h3><p><b>End one session</b></p><p>Roles: admin.</p><h4>Parameters</h4><table><tr><th>Name</th><th>In</th><th>Type</th><th>Notes</th></tr><tr><td><code>id</code> <span class="req">required</span></td><td>path</td><td>string</td><td></td></tr><tr><td><code>sessionId</code> <span class="req">required</span></td><td>path</td><td>string</td><td></td></tr></table><h4>Answers</h4><p><b>204</b> Done, no content</p><p><b>401</b> <code>not_signed_in</code></p><p><b>403</b> <code>forbidden, password_change_required, cross_site</code></p><p><b>404</b> <code>not_found</code></p><p><b>500</b> <code>internal</code></p></section><h2 class="tag">staff</h2><section id="get-api-staff"><h3><code>GET /api/staff</code> <span class="planned">planned</span></h3><p><b>Staff of one annexe</b></p><p>A caïd sees and changes only reception, counter and auxiliaire accounts of their own annexe. Any other account answers 404.</p><p>Roles: caid, admin. Build step 6.</p><h4>Parameters</h4><table><tr><th>Name</th><th>In</th><th>Type</th><th>Notes</th></tr><tr><td><code>officeId</code></td><td>query</td><td>string</td><td><p>Required for an admin. A caïd always gets their own annexe</p></td></tr><tr><td><code>role</code></td><td>query</td><td>string</td><td>one of: <code>reception, counter, auxiliaire</code></td></tr><tr><td><code>active</code></td><td>query</td><td>boolean</td><td></td></tr><tr><td><code>q</code></td><td>query</td><td>string</td><td>maxLength: <code>100</code></td></tr><tr><td><code>cursor</code></td><td>query</td><td>string</td><td><p>nextCursor of the previous page. 50 items per page</p></td></tr></table><h4>Answers</h4><p><b>200</b> OK</p><p><code>application/json</code>: object</p><table><tr><th>Field</th><th>Type</th><th>Notes</th></tr><tr><td><code>items</code> <span class="req">required</span></td><td>list of <a href="#schema-Account">Account</a></td><td></td></tr><tr><td><code>nextCursor</code></td><td>string</td><td><p>Absent on the last page</p></td></tr></table><details><summary>Example</summary><pre>{
+  &#34;items&#34;: [
+    {
+      &#34;active&#34;: true,
+      &#34;createdAt&#34;: &#34;2026-12-24T09:00:00Z&#34;,
+      &#34;id&#34;: &#34;K3QF7Z2MXA&#34;,
+      &#34;mustChangePassword&#34;: false,
+      &#34;name&#34;: &#34;Sara Alami&#34;,
+      &#34;officeId&#34;: &#34;annexe-1&#34;,
+      &#34;quartierIds&#34;: [
+        &#34;q-1a&#34;
+      ],
+      &#34;roles&#34;: [
+        &#34;auxiliaire&#34;
+      ],
+      &#34;sectorIds&#34;: [
+        &#34;s-1&#34;
+      ],
+      &#34;updatedAt&#34;: &#34;2026-12-24T09:00:00Z&#34;,
+      &#34;username&#34;: &#34;aux1&#34;,
+      &#34;version&#34;: 3
+    }
+  ]
+}</pre></details><p><b>401</b> <code>not_signed_in</code></p><p><b>403</b> <code>forbidden, password_change_required</code></p><p><b>422</b> <code>invalid_fields</code></p><p><b>500</b> <code>internal</code></p><p><b>501</b> <code>not_implemented</code></p></section><section id="post-api-staff"><h3><code>POST /api/staff</code> <span class="planned">planned</span></h3><p><b>Add a staff member</b></p><p>The password is temporary, as for POST /api/users.</p><p>Roles: caid, admin. Build step 6.</p><h4>Request body</h4><p><code>application/json</code>: object</p><table><tr><th>Field</th><th>Type</th><th>Notes</th></tr><tr><td><code>name</code> <span class="req">required</span></td><td>string</td><td>maxLength: <code>100</code></td></tr><tr><td><code>username</code> <span class="req">required</span></td><td>string</td><td><p>Case does not matter. It cannot be changed later</p>pattern: <code>^[a-z0-9][a-z0-9._-]{2,31}$</code></td></tr><tr><td><code>roles</code> <span class="req">required</span></td><td>list of string</td><td>minItems: <code>1</code>; each item: one of: <code>reception, counter, auxiliaire</code></td></tr><tr><td><code>password</code> <span class="req">required</span></td><td>string</td><td>minLength: <code>10</code>; maxLength: <code>200</code></td></tr><tr><td><code>officeId</code></td><td>string</td><td><p>Admin only, and then required</p></td></tr></table><details><summary>Example</summary><pre>{
+  &#34;name&#34;: &#34;Sara Alami&#34;,
+  &#34;password&#34;: &#34;temporary pass 1&#34;,
+  &#34;roles&#34;: [
+    &#34;auxiliaire&#34;
+  ],
+  &#34;username&#34;: &#34;aux1&#34;
+}</pre></details><h4>Answers</h4><p><b>201</b> Created</p><p><code>application/json</code>: <a href="#schema-Account">Account</a></p><details><summary>Example</summary><pre>{
+  &#34;active&#34;: true,
+  &#34;createdAt&#34;: &#34;2026-12-24T09:00:00Z&#34;,
+  &#34;id&#34;: &#34;K3QF7Z2MXA&#34;,
+  &#34;mustChangePassword&#34;: false,
+  &#34;name&#34;: &#34;Sara Alami&#34;,
+  &#34;officeId&#34;: &#34;annexe-1&#34;,
+  &#34;quartierIds&#34;: [
+    &#34;q-1a&#34;
+  ],
+  &#34;roles&#34;: [
+    &#34;auxiliaire&#34;
+  ],
+  &#34;sectorIds&#34;: [
+    &#34;s-1&#34;
+  ],
+  &#34;updatedAt&#34;: &#34;2026-12-24T09:00:00Z&#34;,
+  &#34;username&#34;: &#34;aux1&#34;,
+  &#34;version&#34;: 3
+}</pre></details><p><b>400</b> <code>bad_json</code></p><p><b>401</b> <code>not_signed_in</code></p><p><b>403</b> <code>forbidden, password_change_required, cross_site</code></p><p><b>409</b> <code>username_taken</code></p><p><b>413</b> <code>too_large</code></p><p><b>422</b> <code>invalid_fields</code></p><p><b>500</b> <code>internal</code></p><p><b>501</b> <code>not_implemented</code></p><p><b>503</b> <code>territory_unavailable</code></p></section><section id="patch-api-staff-id"><h3><code>PATCH /api/staff/{id}</code> <span class="planned">planned</span></h3><p><b>Change, disable or enable a staff member</b></p><p>A caïd sees and changes only reception, counter and auxiliaire accounts of their own annexe. Any other account answers 404. No password reset or unlock: ask the admin.</p><p>Roles: caid, admin. Build step 6.</p><h4>Parameters</h4><table><tr><th>Name</th><th>In</th><th>Type</th><th>Notes</th></tr><tr><td><code>id</code> <span class="req">required</span></td><td>path</td><td>string</td><td></td></tr></table><h4>Request body</h4><p><code>application/json</code>: object</p><table><tr><th>Field</th><th>Type</th><th>Notes</th></tr><tr><td><code>version</code> <span class="req">required</span></td><td>integer</td><td>format: <code>int64</code></td></tr><tr><td><code>name</code></td><td>string</td><td>maxLength: <code>100</code></td></tr><tr><td><code>roles</code></td><td>list of string</td><td>minItems: <code>1</code>; each item: one of: <code>reception, counter, auxiliaire</code></td></tr><tr><td><code>active</code></td><td>boolean</td><td></td></tr></table><details><summary>Example</summary><pre>{
+  &#34;active&#34;: false,
+  &#34;version&#34;: 3
+}</pre></details><h4>Answers</h4><p><b>200</b> OK</p><p><code>application/json</code>: <a href="#schema-Account">Account</a></p><details><summary>Example</summary><pre>{
+  &#34;active&#34;: true,
+  &#34;createdAt&#34;: &#34;2026-12-24T09:00:00Z&#34;,
+  &#34;id&#34;: &#34;K3QF7Z2MXA&#34;,
+  &#34;mustChangePassword&#34;: false,
+  &#34;name&#34;: &#34;Sara Alami&#34;,
+  &#34;officeId&#34;: &#34;annexe-1&#34;,
+  &#34;quartierIds&#34;: [
+    &#34;q-1a&#34;
+  ],
+  &#34;roles&#34;: [
+    &#34;auxiliaire&#34;
+  ],
+  &#34;sectorIds&#34;: [
+    &#34;s-1&#34;
+  ],
+  &#34;updatedAt&#34;: &#34;2026-12-24T09:00:00Z&#34;,
+  &#34;username&#34;: &#34;aux1&#34;,
+  &#34;version&#34;: 3
+}</pre></details><p><b>400</b> <code>bad_json</code></p><p><b>401</b> <code>not_signed_in</code></p><p><b>403</b> <code>forbidden, password_change_required, cross_site</code></p><p><b>404</b> <code>not_found</code></p><p><b>409</b> <code>version_conflict</code></p><p><b>413</b> <code>too_large</code></p><p><b>422</b> <code>invalid_fields</code></p><p><b>500</b> <code>internal</code></p><p><b>501</b> <code>not_implemented</code></p></section><h2 class="tag">territory</h2><section id="get-api-territory-quartiers"><h3><code>GET /api/territory/quartiers</code> <span class="live">live</span></h3><p><b>Quartiers that can be picked as an address</b></p><p>Roles: admin, caid, counter, reception, auxiliaire, kiosk.</p><h4>Parameters</h4><table><tr><th>Name</th><th>In</th><th>Type</th><th>Notes</th></tr><tr><td><code>officeId</code></td><td>query</td><td>string</td><td></td></tr><tr><td><code>includeInactive</code></td><td>query</td><td>boolean</td><td><p>Planned. Admin and caïd only: also return deactivated ones</p> <span class="planned">planned</span></td></tr></table><h4>Answers</h4><p><b>200</b> OK</p><p><code>application/json</code>: object</p><table><tr><th>Field</th><th>Type</th><th>Notes</th></tr><tr><td><code>items</code> <span class="req">required</span></td><td>list of <a href="#schema-Quartier">Quartier</a></td><td></td></tr></table><details><summary>Example</summary><pre>{
+  &#34;items&#34;: [
+    {
+      &#34;covered&#34;: true,
+      &#34;id&#34;: &#34;q-1a&#34;,
+      &#34;name&#34;: {
+        &#34;ar&#34;: &#34;الحي أ&#34;,
+        &#34;fr&#34;: &#34;Quartier A&#34;
+      },
+      &#34;officeId&#34;: &#34;annexe-1&#34;
+    }
+  ]
+}</pre></details><p><b>401</b> <code>not_signed_in</code></p><p><b>403</b> <code>forbidden, password_change_required</code></p><p><b>500</b> <code>internal</code></p></section><section id="post-api-territory-quartiers"><h3><code>POST /api/territory/quartiers</code> <span class="planned">planned</span></h3><p><b>Add a quartier to an annexe</b></p><p>Names are unique within the annexe, ignoring case. A quartier never moves to another annexe.</p><p>Roles: admin. Build step 6.</p><h4>Request body</h4><p><code>application/json</code>: object</p><table><tr><th>Field</th><th>Type</th><th>Notes</th></tr><tr><td><code>officeId</code> <span class="req">required</span></td><td>string</td><td></td></tr><tr><td><code>name</code> <span class="req">required</span></td><td><a href="#schema-Label">Label</a></td><td></td></tr></table><details><summary>Example</summary><pre>{
+  &#34;name&#34;: {
+    &#34;ar&#34;: &#34;الحي أ&#34;,
+    &#34;fr&#34;: &#34;Quartier A&#34;
+  },
+  &#34;officeId&#34;: &#34;annexe-1&#34;
+}</pre></details><h4>Answers</h4><p><b>201</b> Created</p><p><code>application/json</code>: <a href="#schema-Quartier">Quartier</a></p><details><summary>Example</summary><pre>{
+  &#34;covered&#34;: true,
+  &#34;id&#34;: &#34;q-1a&#34;,
+  &#34;name&#34;: {
+    &#34;ar&#34;: &#34;الحي أ&#34;,
+    &#34;fr&#34;: &#34;Quartier A&#34;
+  },
+  &#34;officeId&#34;: &#34;annexe-1&#34;
+}</pre></details><p><b>400</b> <code>bad_json</code></p><p><b>401</b> <code>not_signed_in</code></p><p><b>403</b> <code>forbidden, password_change_required, cross_site</code></p><p><b>409</b> <code>name_taken</code></p><p><b>413</b> <code>too_large</code></p><p><b>422</b> <code>invalid_fields</code></p><p><b>500</b> <code>internal</code></p><p><b>501</b> <code>not_implemented</code></p></section><section id="patch-api-territory-quartiers-id"><h3><code>PATCH /api/territory/quartiers/{id}</code> <span class="planned">planned</span></h3><p><b>Rename, deactivate or reactivate</b></p><p>Deactivation is refused while a request there is submitted or validated (has_open_requests), or while an active auxiliaire covers it (has_active_assignments).</p><p>Roles: admin. Build step 6.</p><h4>Parameters</h4><table><tr><th>Name</th><th>In</th><th>Type</th><th>Notes</th></tr><tr><td><code>id</code> <span class="req">required</span></td><td>path</td><td>string</td><td></td></tr></table><h4>Request body</h4><p><code>application/json</code>: object</p><table><tr><th>Field</th><th>Type</th><th>Notes</th></tr><tr><td><code>version</code> <span class="req">required</span></td><td>integer</td><td>format: <code>int64</code></td></tr><tr><td><code>name</code></td><td><a href="#schema-Label">Label</a></td><td></td></tr><tr><td><code>active</code></td><td>boolean</td><td></td></tr></table><details><summary>Example</summary><pre>{
+  &#34;active&#34;: false,
+  &#34;version&#34;: 1
+}</pre></details><h4>Answers</h4><p><b>200</b> OK</p><p><code>application/json</code>: <a href="#schema-Quartier">Quartier</a></p><details><summary>Example</summary><pre>{
+  &#34;covered&#34;: true,
+  &#34;id&#34;: &#34;q-1a&#34;,
+  &#34;name&#34;: {
+    &#34;ar&#34;: &#34;الحي أ&#34;,
+    &#34;fr&#34;: &#34;Quartier A&#34;
+  },
+  &#34;officeId&#34;: &#34;annexe-1&#34;
+}</pre></details><p><b>400</b> <code>bad_json</code></p><p><b>401</b> <code>not_signed_in</code></p><p><b>403</b> <code>forbidden, password_change_required, cross_site</code></p><p><b>404</b> <code>not_found</code></p><p><b>409</b> <code>version_conflict, name_taken, has_open_requests, has_active_assignments</code></p><p><b>413</b> <code>too_large</code></p><p><b>422</b> <code>invalid_fields</code></p><p><b>500</b> <code>internal</code></p><p><b>501</b> <code>not_implemented</code></p></section><section id="get-api-territory-offices"><h3><code>GET /api/territory/offices</code> <span class="live">live</span></h3><p><b>Every annexe, ordered by French name</b></p><p>Roles: admin, caid, counter, reception, auxiliaire, kiosk.</p><h4>Answers</h4><p><b>200</b> OK</p><p><code>application/json</code>: object</p><table><tr><th>Field</th><th>Type</th><th>Notes</th></tr><tr><td><code>items</code> <span class="req">required</span></td><td>list of <a href="#schema-Office">Office</a></td><td></td></tr></table><details><summary>Example</summary><pre>{
+  &#34;items&#34;: [
+    {
+      &#34;id&#34;: &#34;annexe-1&#34;,
+      &#34;name&#34;: {
+        &#34;ar&#34;: &#34;الملحقة 1&#34;,
+        &#34;fr&#34;: &#34;Annexe 1&#34;
+      },
+      &#34;version&#34;: 1
+    }
+  ]
+}</pre></details><p><b>401</b> <code>not_signed_in</code></p><p><b>403</b> <code>forbidden, password_change_required</code></p><p><b>500</b> <code>internal</code></p></section><section id="post-api-territory-offices"><h3><code>POST /api/territory/offices</code> <span class="live">live</span></h3><p><b>Add an annexe</b></p><p>Both names are required, at most 100 characters, and unique ignoring case. An annexe cannot be deleted.</p><p>Roles: admin.</p><h4>Request body</h4><p><code>application/json</code>: object</p><table><tr><th>Field</th><th>Type</th><th>Notes</th></tr><tr><td><code>name</code> <span class="req">required</span></td><td><a href="#schema-Label">Label</a></td><td></td></tr></table><details><summary>Example</summary><pre>{
+  &#34;name&#34;: {
+    &#34;ar&#34;: &#34;الملحقة 1&#34;,
+    &#34;fr&#34;: &#34;Annexe 1&#34;
+  }
+}</pre></details><h4>Answers</h4><p><b>201</b> Created</p><p><code>application/json</code>: <a href="#schema-Office">Office</a></p><details><summary>Example</summary><pre>{
+  &#34;id&#34;: &#34;annexe-1&#34;,
+  &#34;name&#34;: {
+    &#34;ar&#34;: &#34;الملحقة 1&#34;,
+    &#34;fr&#34;: &#34;Annexe 1&#34;
+  },
+  &#34;version&#34;: 1
+}</pre></details><p><b>400</b> <code>bad_json</code></p><p><b>401</b> <code>not_signed_in</code></p><p><b>403</b> <code>forbidden, password_change_required, cross_site</code></p><p><b>409</b> <code>name_taken</code></p><p><b>413</b> <code>too_large</code></p><p><b>422</b> <code>invalid_fields</code></p><p><b>500</b> <code>internal</code></p></section><section id="patch-api-territory-offices-id"><h3><code>PATCH /api/territory/offices/{id}</code> <span class="live">live</span></h3><p><b>Rename an annexe</b></p><p>Roles: admin.</p><h4>Parameters</h4><table><tr><th>Name</th><th>In</th><th>Type</th><th>Notes</th></tr><tr><td><code>id</code> <span class="req">required</span></td><td>path</td><td>string</td><td></td></tr></table><h4>Request body</h4><p><code>application/json</code>: object</p><table><tr><th>Field</th><th>Type</th><th>Notes</th></tr><tr><td><code>version</code> <span class="req">required</span></td><td>integer</td><td>format: <code>int64</code></td></tr><tr><td><code>name</code> <span class="req">required</span></td><td><a href="#schema-Label">Label</a></td><td></td></tr></table><details><summary>Example</summary><pre>{
+  &#34;name&#34;: {
+    &#34;ar&#34;: &#34;الملحقة 1&#34;,
+    &#34;fr&#34;: &#34;Annexe 1&#34;
+  },
+  &#34;version&#34;: 1
+}</pre></details><h4>Answers</h4><p><b>200</b> OK</p><p><code>application/json</code>: <a href="#schema-Office">Office</a></p><details><summary>Example</summary><pre>{
+  &#34;id&#34;: &#34;annexe-1&#34;,
+  &#34;name&#34;: {
+    &#34;ar&#34;: &#34;الملحقة 1&#34;,
+    &#34;fr&#34;: &#34;Annexe 1&#34;
+  },
+  &#34;version&#34;: 1
+}</pre></details><p><b>400</b> <code>bad_json</code></p><p><b>401</b> <code>not_signed_in</code></p><p><b>403</b> <code>forbidden, password_change_required, cross_site</code></p><p><b>404</b> <code>not_found</code></p><p><b>409</b> <code>version_conflict, name_taken</code></p><p><b>413</b> <code>too_large</code></p><p><b>422</b> <code>invalid_fields</code></p><p><b>500</b> <code>internal</code></p></section><section id="get-api-territory-sectors"><h3><code>GET /api/territory/sectors</code> <span class="planned">planned</span></h3><p><b>Sectors</b></p><p>Roles: auxiliaire, counter, caid, admin. Build step 6.</p><h4>Parameters</h4><table><tr><th>Name</th><th>In</th><th>Type</th><th>Notes</th></tr><tr><td><code>officeId</code></td><td>query</td><td>string</td><td><p>Admin only. Others get their own annexe</p></td></tr><tr><td><code>includeInactive</code></td><td>query</td><td>boolean</td><td><p>Admin and caïd only</p></td></tr></table><h4>Answers</h4><p><b>200</b> OK</p><p><code>application/json</code>: object</p><table><tr><th>Field</th><th>Type</th><th>Notes</th></tr><tr><td><code>items</code> <span class="req">required</span></td><td>list of <a href="#schema-Sector">Sector</a></td><td></td></tr></table><details><summary>Example</summary><pre>{
+  &#34;items&#34;: [
+    {
+      &#34;active&#34;: true,
+      &#34;id&#34;: &#34;s-1&#34;,
+      &#34;name&#34;: {
+        &#34;ar&#34;: &#34;القطاع 1&#34;,
+        &#34;fr&#34;: &#34;Secteur 1&#34;
+      },
+      &#34;officeId&#34;: &#34;annexe-1&#34;,
+      &#34;quartierIds&#34;: [
+        &#34;q-1a&#34;
+      ],
+      &#34;version&#34;: 1
+    }
+  ]
+}</pre></details><p><b>401</b> <code>not_signed_in</code></p><p><b>403</b> <code>forbidden, password_change_required</code></p><p><b>500</b> <code>internal</code></p><p><b>501</b> <code>not_implemented</code></p></section><section id="post-api-territory-sectors"><h3><code>POST /api/territory/sectors</code> <span class="planned">planned</span></h3><p><b>Add a sector</b></p><p>Every quartier must be active and of the same annexe (fields.quartierIds: other_annexe or inactive). A quartier may be in several sectors.</p><p>Roles: admin. Build step 6.</p><h4>Request body</h4><p><code>application/json</code>: object</p><table><tr><th>Field</th><th>Type</th><th>Notes</th></tr><tr><td><code>officeId</code> <span class="req">required</span></td><td>string</td><td></td></tr><tr><td><code>name</code> <span class="req">required</span></td><td><a href="#schema-Label">Label</a></td><td></td></tr><tr><td><code>quartierIds</code> <span class="req">required</span></td><td>list of string</td><td></td></tr></table><details><summary>Example</summary><pre>{
+  &#34;name&#34;: {
+    &#34;ar&#34;: &#34;القطاع 1&#34;,
+    &#34;fr&#34;: &#34;Secteur 1&#34;
+  },
+  &#34;officeId&#34;: &#34;annexe-1&#34;,
+  &#34;quartierIds&#34;: [
+    &#34;q-1a&#34;
+  ]
+}</pre></details><h4>Answers</h4><p><b>201</b> Created</p><p><code>application/json</code>: <a href="#schema-Sector">Sector</a></p><details><summary>Example</summary><pre>{
+  &#34;active&#34;: true,
+  &#34;id&#34;: &#34;s-1&#34;,
+  &#34;name&#34;: {
+    &#34;ar&#34;: &#34;القطاع 1&#34;,
+    &#34;fr&#34;: &#34;Secteur 1&#34;
+  },
+  &#34;officeId&#34;: &#34;annexe-1&#34;,
+  &#34;quartierIds&#34;: [
+    &#34;q-1a&#34;
+  ],
+  &#34;version&#34;: 1
+}</pre></details><p><b>400</b> <code>bad_json</code></p><p><b>401</b> <code>not_signed_in</code></p><p><b>403</b> <code>forbidden, password_change_required, cross_site</code></p><p><b>409</b> <code>name_taken</code></p><p><b>413</b> <code>too_large</code></p><p><b>422</b> <code>invalid_fields</code></p><p><b>500</b> <code>internal</code></p><p><b>501</b> <code>not_implemented</code></p></section><section id="patch-api-territory-sectors-id"><h3><code>PATCH /api/territory/sectors/{id}</code> <span class="planned">planned</span></h3><p><b>Rename, change the quartiers, deactivate or reactivate</b></p><p>Deactivation is refused while the sector has a submitted or validated request, or an active auxiliaire.</p><p>Roles: admin. Build step 6.</p><h4>Parameters</h4><table><tr><th>Name</th><th>In</th><th>Type</th><th>Notes</th></tr><tr><td><code>id</code> <span class="req">required</span></td><td>path</td><td>string</td><td></td></tr></table><h4>Request body</h4><p><code>application/json</code>: object</p><table><tr><th>Field</th><th>Type</th><th>Notes</th></tr><tr><td><code>version</code> <span class="req">required</span></td><td>integer</td><td>format: <code>int64</code></td></tr><tr><td><code>name</code></td><td><a href="#schema-Label">Label</a></td><td></td></tr><tr><td><code>quartierIds</code></td><td>list of string</td><td></td></tr><tr><td><code>active</code></td><td>boolean</td><td></td></tr></table><details><summary>Example</summary><pre>{
+  &#34;quartierIds&#34;: [
+    &#34;q-1a&#34;,
+    &#34;q-1b&#34;
+  ],
+  &#34;version&#34;: 1
+}</pre></details><h4>Answers</h4><p><b>200</b> OK</p><p><code>application/json</code>: <a href="#schema-Sector">Sector</a></p><details><summary>Example</summary><pre>{
+  &#34;active&#34;: true,
+  &#34;id&#34;: &#34;s-1&#34;,
+  &#34;name&#34;: {
+    &#34;ar&#34;: &#34;القطاع 1&#34;,
+    &#34;fr&#34;: &#34;Secteur 1&#34;
+  },
+  &#34;officeId&#34;: &#34;annexe-1&#34;,
+  &#34;quartierIds&#34;: [
+    &#34;q-1a&#34;
+  ],
+  &#34;version&#34;: 1
+}</pre></details><p><b>400</b> <code>bad_json</code></p><p><b>401</b> <code>not_signed_in</code></p><p><b>403</b> <code>forbidden, password_change_required, cross_site</code></p><p><b>404</b> <code>not_found</code></p><p><b>409</b> <code>version_conflict, name_taken, has_open_requests, has_active_assignments</code></p><p><b>413</b> <code>too_large</code></p><p><b>422</b> <code>invalid_fields</code></p><p><b>500</b> <code>internal</code></p><p><b>501</b> <code>not_implemented</code></p></section><section id="get-api-territory-assignments"><h3><code>GET /api/territory/assignments</code> <span class="planned">planned</span></h3><p><b>Which auxiliaire has which sectors</b></p><p>Names are not included: join with /api/staff on userId.</p><p>Roles: caid, admin. Build step 6.</p><h4>Parameters</h4><table><tr><th>Name</th><th>In</th><th>Type</th><th>Notes</th></tr><tr><td><code>officeId</code></td><td>query</td><td>string</td><td><p>Required for an admin. A caïd always gets their own annexe</p></td></tr></table><h4>Answers</h4><p><b>200</b> OK</p><p><code>application/json</code>: object</p><table><tr><th>Field</th><th>Type</th><th>Notes</th></tr><tr><td><code>items</code> <span class="req">required</span></td><td>list of <a href="#schema-Assignment">Assignment</a></td><td></td></tr></table><details><summary>Example</summary><pre>{
+  &#34;items&#34;: [
+    {
+      &#34;officeId&#34;: &#34;annexe-1&#34;,
+      &#34;sectorIds&#34;: [
+        &#34;s-1&#34;
+      ],
+      &#34;suspended&#34;: false,
+      &#34;userId&#34;: &#34;K3QF7Z2MXA&#34;,
+      &#34;version&#34;: 2
+    }
+  ]
+}</pre></details><p><b>401</b> <code>not_signed_in</code></p><p><b>403</b> <code>forbidden, password_change_required</code></p><p><b>500</b> <code>internal</code></p><p><b>501</b> <code>not_implemented</code></p></section><section id="put-api-territory-assignments-userId"><h3><code>PUT /api/territory/assignments/{userId}</code> <span class="planned">planned</span></h3><p><b>Replace an auxiliaire&#39;s sectors</b></p><p>The sectors must be active and of the user&#39;s annexe (fields.sectorIds: other_annexe or inactive). A caïd only reaches their own annexe. A newly created auxiliaire can take a second to appear.</p><p>Roles: caid, admin. Build step 6.</p><h4>Parameters</h4><table><tr><th>Name</th><th>In</th><th>Type</th><th>Notes</th></tr><tr><td><code>userId</code> <span class="req">required</span></td><td>path</td><td>string</td><td></td></tr></table><h4>Request body</h4><p><code>application/json</code>: object</p><table><tr><th>Field</th><th>Type</th><th>Notes</th></tr><tr><td><code>version</code> <span class="req">required</span></td><td>integer</td><td><p>0 if never assigned</p>format: <code>int64</code></td></tr><tr><td><code>sectorIds</code> <span class="req">required</span></td><td>list of string</td><td></td></tr></table><details><summary>Example</summary><pre>{
+  &#34;sectorIds&#34;: [
+    &#34;s-1&#34;
+  ],
+  &#34;version&#34;: 2
+}</pre></details><h4>Answers</h4><p><b>200</b> OK</p><p><code>application/json</code>: <a href="#schema-Assignment">Assignment</a></p><details><summary>Example</summary><pre>{
+  &#34;officeId&#34;: &#34;annexe-1&#34;,
+  &#34;sectorIds&#34;: [
+    &#34;s-1&#34;
+  ],
+  &#34;suspended&#34;: false,
+  &#34;userId&#34;: &#34;K3QF7Z2MXA&#34;,
+  &#34;version&#34;: 2
+}</pre></details><p><b>400</b> <code>bad_json</code></p><p><b>401</b> <code>not_signed_in</code></p><p><b>403</b> <code>forbidden, password_change_required, cross_site</code></p><p><b>404</b> <code>not_found</code></p><p><b>409</b> <code>version_conflict</code></p><p><b>413</b> <code>too_large</code></p><p><b>422</b> <code>invalid_fields</code></p><p><b>500</b> <code>internal</code></p><p><b>501</b> <code>not_implemented</code></p></section><h2 class="tag">kiosk</h2><section id="post-api-kiosk-lookup"><h3><code>POST /api/kiosk/lookup</code> <span class="planned">planned</span></h3><p><b>Find the citizen by CIN</b></p><p>CIN only. People with a residence card or no document are served at reception.</p><p>Roles: kiosk. Build step 3.</p><h4>Request body</h4><p><code>application/json</code>: object</p><table><tr><th>Field</th><th>Type</th><th>Notes</th></tr><tr><td><code>cin</code> <span class="req">required</span></td><td>string</td><td></td></tr></table><details><summary>Example</summary><pre>{
+  &#34;cin&#34;: &#34;W12345&#34;
+}</pre></details><h4>Answers</h4><p><b>200</b> OK</p><p><code>application/json</code>: <a href="#schema-Visit">Visit</a></p><details><summary>Example</summary><pre>{
+  &#34;expiresAt&#34;: &#34;2026-12-24T09:05:00Z&#34;,
+  &#34;name&#34;: {
+    &#34;ar&#34;: {
+      &#34;first&#34;: &#34;سارة&#34;,
+      &#34;last&#34;: &#34;العلمي&#34;
+    },
+    &#34;fr&#34;: {
+      &#34;first&#34;: &#34;Sara&#34;,
+      &#34;last&#34;: &#34;Alami&#34;
+    }
+  },
+  &#34;photoUrl&#34;: &#34;/api/files/F8Q2&#34;,
+  &#34;visitToken&#34;: &#34;EXAMPLE-VISIT-TOKEN&#34;
+}</pre></details><p><b>400</b> <code>bad_json</code></p><p><b>401</b> <code>not_signed_in</code></p><p><b>403</b> <code>forbidden, password_change_required, cross_site</code></p><p><b>404</b> <code>not_found</code></p><p><b>413</b> <code>too_large</code></p><p><b>422</b> <code>invalid_fields</code></p><p><b>429</b> <code>too_many_attempts</code></p><p><b>500</b> <code>internal</code></p><p><b>501</b> <code>not_implemented</code></p></section><section id="post-api-kiosk-citizens"><h3><code>POST /api/kiosk/citizens</code> <span class="planned">planned</span></h3><p><b>Register a new citizen</b></p><p>CIN holders only. Continue with the visit token.</p><p>Roles: kiosk. Build step 3.</p><h4>Request body</h4><p><code>application/json</code>: object</p><table><tr><th>Field</th><th>Type</th><th>Notes</th></tr><tr><td><code>cin</code> <span class="req">required</span></td><td>string</td><td><p>Present when the identity document is a CIN, which is always the case today</p></td></tr><tr><td><code>name</code> <span class="req">required</span></td><td><a href="#schema-Name">Name</a></td><td></td></tr><tr><td><code>birth</code> <span class="req">required</span></td><td>object</td><td><table><tr><th>Field</th><th>Type</th><th>Notes</th></tr><tr><td><code>date</code> <span class="req">required</span></td><td>string</td><td>format: <code>date</code></td></tr><tr><td><code>place</code> <span class="req">required</span></td><td>string</td><td></td></tr></table></td></tr><tr><td><code>gender</code> <span class="req">required</span></td><td>string</td><td>one of: <code>f, m</code></td></tr><tr><td><code>phone</code></td><td>string</td><td></td></tr><tr><td><code>address</code> <span class="req">required</span></td><td><a href="#schema-Address">Address</a></td><td></td></tr><tr><td><code>photoFileId</code></td><td>string</td><td></td></tr></table><details><summary>Example</summary><pre>{
+  &#34;address&#34;: {
+    &#34;ar&#34;: &#34;12 زنقة الورد&#34;,
+    &#34;fr&#34;: &#34;12 rue des Roses&#34;,
+    &#34;quartierId&#34;: &#34;q-1a&#34;
+  },
+  &#34;birth&#34;: {
+    &#34;date&#34;: &#34;1990-04-12&#34;,
+    &#34;place&#34;: &#34;Settat&#34;
+  },
+  &#34;cin&#34;: &#34;W12345&#34;,
+  &#34;gender&#34;: &#34;f&#34;,
+  &#34;name&#34;: {
+    &#34;ar&#34;: {
+      &#34;first&#34;: &#34;سارة&#34;,
+      &#34;last&#34;: &#34;العلمي&#34;
+    },
+    &#34;fr&#34;: {
+      &#34;first&#34;: &#34;Sara&#34;,
+      &#34;last&#34;: &#34;Alami&#34;
+    }
+  },
+  &#34;phone&#34;: &#34;+212600000000&#34;
+}</pre></details><h4>Answers</h4><p><b>201</b> Created</p><p><code>application/json</code>: <a href="#schema-Visit">Visit</a></p><details><summary>Example</summary><pre>{
+  &#34;expiresAt&#34;: &#34;2026-12-24T09:05:00Z&#34;,
+  &#34;name&#34;: {
+    &#34;ar&#34;: {
+      &#34;first&#34;: &#34;سارة&#34;,
+      &#34;last&#34;: &#34;العلمي&#34;
+    },
+    &#34;fr&#34;: {
+      &#34;first&#34;: &#34;Sara&#34;,
+      &#34;last&#34;: &#34;Alami&#34;
+    }
+  },
+  &#34;photoUrl&#34;: &#34;/api/files/F8Q2&#34;,
+  &#34;visitToken&#34;: &#34;EXAMPLE-VISIT-TOKEN&#34;
+}</pre></details><p><b>400</b> <code>bad_json</code></p><p><b>401</b> <code>not_signed_in</code></p><p><b>403</b> <code>forbidden, password_change_required, cross_site</code></p><p><b>409</b> <code>duplicate_cin</code></p><p><b>413</b> <code>too_large</code></p><p><b>422</b> <code>invalid_fields</code></p><p><b>500</b> <code>internal</code></p><p><b>501</b> <code>not_implemented</code></p></section><section id="post-api-kiosk-requests"><h3><code>POST /api/kiosk/requests</code> <span class="planned">planned</span></h3><p><b>Ask for a certificate</b></p><p>outside_annexe: params officeId, officeAr, officeFr name the right annexe, when known.</p><p>Roles: kiosk. Build step 4.</p><h4>Parameters</h4><table><tr><th>Name</th><th>In</th><th>Type</th><th>Notes</th></tr><tr><td><code>Idempotency-Key</code></td><td>header</td><td>string</td><td><p>A random value per form. Sending the form twice creates one request only</p>maxLength: <code>64</code></td></tr></table><h4>Request body</h4><p><code>application/json</code>: object</p><table><tr><th>Field</th><th>Type</th><th>Notes</th></tr><tr><td><code>typeId</code> <span class="req">required</span></td><td>string</td><td><p>An id of GET /api/certificate-types</p></td></tr><tr><td><code>language</code> <span class="req">required</span></td><td>string</td><td>one of: <code>ar, fr</code></td></tr><tr><td><code>purpose</code></td><td>string</td><td></td></tr><tr><td><code>visitToken</code> <span class="req">required</span></td><td>string</td><td></td></tr></table><details><summary>Example</summary><pre>{
+  &#34;language&#34;: &#34;fr&#34;,
+  &#34;purpose&#34;: &#34;Dossier bancaire&#34;,
+  &#34;typeId&#34;: &#34;residence&#34;,
+  &#34;visitToken&#34;: &#34;EXAMPLE-VISIT-TOKEN&#34;
+}</pre></details><h4>Answers</h4><p><b>201</b> Created</p><p><code>application/json</code>: object</p><table><tr><th>Field</th><th>Type</th><th>Notes</th></tr><tr><td><code>id</code> <span class="req">required</span></td><td>integer</td><td>format: <code>int64</code></td></tr></table><details><summary>Example</summary><pre>{
+  &#34;id&#34;: 1042
+}</pre></details><p><b>400</b> <code>bad_json</code></p><p><b>401</b> <code>visit_expired, not_signed_in</code></p><p><b>403</b> <code>forbidden, password_change_required, cross_site</code></p><p><b>413</b> <code>too_large</code></p><p><b>422</b> <code>outside_annexe, invalid_fields</code></p><p><b>500</b> <code>internal</code></p><p><b>501</b> <code>not_implemented</code></p></section><h2 class="tag">citizens</h2><section id="get-api-citizens"><h3><code>GET /api/citizens</code> <span class="planned">planned</span></h3><p><b>Search by CIN, other ID number or name, in all annexes</b></p><p>Viewing a citizen of another annexe is written to the audit.</p><p>Roles: reception, counter. Build step 3.</p><h4>Parameters</h4><table><tr><th>Name</th><th>In</th><th>Type</th><th>Notes</th></tr><tr><td><code>q</code> <span class="req">required</span></td><td>query</td><td>string</td><td>minLength: <code>2</code></td></tr><tr><td><code>cursor</code></td><td>query</td><td>string</td><td><p>nextCursor of the previous page. 50 items per page</p></td></tr></table><h4>Answers</h4><p><b>200</b> OK</p><p><code>application/json</code>: object</p><table><tr><th>Field</th><th>Type</th><th>Notes</th></tr><tr><td><code>items</code> <span class="req">required</span></td><td>list of <a href="#schema-Citizen">Citizen</a></td><td></td></tr><tr><td><code>nextCursor</code></td><td>string</td><td><p>Absent on the last page</p></td></tr></table><details><summary>Example</summary><pre>{
+  &#34;items&#34;: [
+    {
+      &#34;address&#34;: {
+        &#34;ar&#34;: &#34;12 زنقة الورد&#34;,
+        &#34;fr&#34;: &#34;12 rue des Roses&#34;,
+        &#34;quartierId&#34;: &#34;q-1a&#34;
+      },
+      &#34;birth&#34;: {
+        &#34;date&#34;: &#34;1990-04-12&#34;,
+        &#34;place&#34;: &#34;Settat&#34;
+      },
+      &#34;cin&#34;: &#34;W12345&#34;,
+      &#34;gender&#34;: &#34;f&#34;,
+      &#34;id&#34;: &#34;C7M2QK&#34;,
+      &#34;name&#34;: {
+        &#34;ar&#34;: {
+          &#34;first&#34;: &#34;سارة&#34;,
+          &#34;last&#34;: &#34;العلمي&#34;
+        },
+        &#34;fr&#34;: {
+          &#34;first&#34;: &#34;Sara&#34;,
+          &#34;last&#34;: &#34;Alami&#34;
+        }
+      },
+      &#34;officeId&#34;: &#34;annexe-1&#34;,
+      &#34;phone&#34;: &#34;+212600000000&#34;,
+      &#34;source&#34;: &#34;reception&#34;,
+      &#34;version&#34;: 1
+    }
+  ]
+}</pre></details><p><b>401</b> <code>not_signed_in</code></p><p><b>403</b> <code>forbidden, password_change_required</code></p><p><b>422</b> <code>invalid_fields</code></p><p><b>500</b> <code>internal</code></p><p><b>501</b> <code>not_implemented</code></p></section><section id="post-api-citizens"><h3><code>POST /api/citizens</code> <span class="planned">planned</span></h3><p><b>Register a new citizen</b></p><p>People without a CIN can be registered at reception (role reception).</p><p>Roles: reception, counter. Build step 3. <span class="req">Open questions: Q8.</span></p><h4>Request body</h4><p><code>application/json</code>: <a href="#schema-CitizenInput">CitizenInput</a></p><details><summary>Example</summary><pre>{
+  &#34;address&#34;: {
+    &#34;ar&#34;: &#34;12 زنقة الورد&#34;,
+    &#34;fr&#34;: &#34;12 rue des Roses&#34;,
+    &#34;quartierId&#34;: &#34;q-1a&#34;
+  },
+  &#34;birth&#34;: {
+    &#34;date&#34;: &#34;1990-04-12&#34;,
+    &#34;place&#34;: &#34;Settat&#34;
+  },
+  &#34;cin&#34;: &#34;W12345&#34;,
+  &#34;gender&#34;: &#34;f&#34;,
+  &#34;name&#34;: {
+    &#34;ar&#34;: {
+      &#34;first&#34;: &#34;سارة&#34;,
+      &#34;last&#34;: &#34;العلمي&#34;
+    },
+    &#34;fr&#34;: {
+      &#34;first&#34;: &#34;Sara&#34;,
+      &#34;last&#34;: &#34;Alami&#34;
+    }
+  },
+  &#34;phone&#34;: &#34;+212600000000&#34;
+}</pre></details><h4>Answers</h4><p><b>201</b> Created</p><p><code>application/json</code>: <a href="#schema-Citizen">Citizen</a></p><details><summary>Example</summary><pre>{
+  &#34;address&#34;: {
+    &#34;ar&#34;: &#34;12 زنقة الورد&#34;,
+    &#34;fr&#34;: &#34;12 rue des Roses&#34;,
+    &#34;quartierId&#34;: &#34;q-1a&#34;
+  },
+  &#34;birth&#34;: {
+    &#34;date&#34;: &#34;1990-04-12&#34;,
+    &#34;place&#34;: &#34;Settat&#34;
+  },
+  &#34;cin&#34;: &#34;W12345&#34;,
+  &#34;gender&#34;: &#34;f&#34;,
+  &#34;id&#34;: &#34;C7M2QK&#34;,
+  &#34;name&#34;: {
+    &#34;ar&#34;: {
+      &#34;first&#34;: &#34;سارة&#34;,
+      &#34;last&#34;: &#34;العلمي&#34;
+    },
+    &#34;fr&#34;: {
+      &#34;first&#34;: &#34;Sara&#34;,
+      &#34;last&#34;: &#34;Alami&#34;
+    }
+  },
+  &#34;officeId&#34;: &#34;annexe-1&#34;,
+  &#34;phone&#34;: &#34;+212600000000&#34;,
+  &#34;source&#34;: &#34;reception&#34;,
+  &#34;version&#34;: 1
+}</pre></details><p><b>400</b> <code>bad_json</code></p><p><b>401</b> <code>not_signed_in</code></p><p><b>403</b> <code>forbidden, password_change_required, cross_site</code></p><p><b>409</b> <code>duplicate_cin</code></p><p><b>413</b> <code>too_large</code></p><p><b>422</b> <code>invalid_fields</code></p><p><b>500</b> <code>internal</code></p><p><b>501</b> <code>not_implemented</code></p></section><section id="get-api-citizens-id"><h3><code>GET /api/citizens/{id}</code> <span class="live">live</span></h3><p><b>One citizen of any annexe. Outside your own, this is audited</b></p><p>Roles: reception, counter.</p><h4>Parameters</h4><table><tr><th>Name</th><th>In</th><th>Type</th><th>Notes</th></tr><tr><td><code>id</code> <span class="req">required</span></td><td>path</td><td>string</td><td></td></tr></table><h4>Answers</h4><p><b>200</b> OK</p><p><code>application/json</code>: <a href="#schema-Citizen">Citizen</a></p><details><summary>Example</summary><pre>{
+  &#34;address&#34;: {
+    &#34;ar&#34;: &#34;12 زنقة الورد&#34;,
+    &#34;fr&#34;: &#34;12 rue des Roses&#34;,
+    &#34;quartierId&#34;: &#34;q-1a&#34;
+  },
+  &#34;birth&#34;: {
+    &#34;date&#34;: &#34;1990-04-12&#34;,
+    &#34;place&#34;: &#34;Settat&#34;
+  },
+  &#34;cin&#34;: &#34;W12345&#34;,
+  &#34;gender&#34;: &#34;f&#34;,
+  &#34;id&#34;: &#34;C7M2QK&#34;,
+  &#34;name&#34;: {
+    &#34;ar&#34;: {
+      &#34;first&#34;: &#34;سارة&#34;,
+      &#34;last&#34;: &#34;العلمي&#34;
+    },
+    &#34;fr&#34;: {
+      &#34;first&#34;: &#34;Sara&#34;,
+      &#34;last&#34;: &#34;Alami&#34;
+    }
+  },
+  &#34;officeId&#34;: &#34;annexe-1&#34;,
+  &#34;phone&#34;: &#34;+212600000000&#34;,
+  &#34;source&#34;: &#34;reception&#34;,
+  &#34;version&#34;: 1
+}</pre></details><p><b>401</b> <code>not_signed_in</code></p><p><b>403</b> <code>forbidden, password_change_required</code></p><p><b>404</b> <code>not_found</code></p><p><b>500</b> <code>internal</code></p></section><section id="patch-api-citizens-id"><h3><code>PATCH /api/citizens/{id}</code> <span class="live">live</span></h3><p><b>Change the address. Other fields are planned</b></p><p>Also for a citizen of another annexe who has moved in: the citizen then belongs to the annexe of the new quartier. This is audited. Open requests follow: they move to the new annexe, a validated one goes back to submitted, and the ID card must be checked again. 409 changed: read the citizen again. fields: address.quartierId unknown. address becomes optional when the other fields are built.</p><p>Roles: reception, counter.</p><h4>Parameters</h4><table><tr><th>Name</th><th>In</th><th>Type</th><th>Notes</th></tr><tr><td><code>id</code> <span class="req">required</span></td><td>path</td><td>string</td><td></td></tr></table><h4>Request body</h4><p><code>application/json</code>: object</p><table><tr><th>Field</th><th>Type</th><th>Notes</th></tr><tr><td><code>version</code> <span class="req">required</span></td><td>integer</td><td>format: <code>int64</code></td></tr><tr><td><code>address</code> <span class="req">required</span></td><td><a href="#schema-Address">Address</a></td><td></td></tr><tr><td><code>cin</code></td><td>string</td><td><p>Present when the identity document is a CIN, which is always the case today</p>x-status: <code>planned</code></td></tr><tr><td><code>name</code></td><td><a href="#schema-Name">Name</a></td><td>x-status: <code>planned</code></td></tr><tr><td><code>birth</code></td><td>object</td><td>x-status: <code>planned</code><table><tr><th>Field</th><th>Type</th><th>Notes</th></tr><tr><td><code>date</code> <span class="req">required</span></td><td>string</td><td>format: <code>date</code></td></tr><tr><td><code>place</code> <span class="req">required</span></td><td>string</td><td></td></tr></table></td></tr><tr><td><code>gender</code></td><td>string</td><td>one of: <code>f, m</code>; x-status: <code>planned</code></td></tr><tr><td><code>phone</code></td><td>string</td><td>x-status: <code>planned</code></td></tr><tr><td><code>photoFileId</code></td><td>string</td><td>x-status: <code>planned</code></td></tr><tr><td><code>idType</code></td><td>string</td><td><p>Kind of identity document. Absent means cin. none: identified by the civil registry number</p>one of: <code>cin, residence_card, none</code>; x-status: <code>planned</code></td></tr><tr><td><code>idNumber</code></td><td>string</td><td><p>Residence card number when idType is residence_card, civil registry number when it is none</p>x-status: <code>planned</code></td></tr></table><details><summary>Example</summary><pre>{
+  &#34;address&#34;: {
+    &#34;ar&#34;: &#34;12 زنقة الورد&#34;,
+    &#34;fr&#34;: &#34;12 rue des Roses&#34;,
+    &#34;quartierId&#34;: &#34;q-1a&#34;
+  },
+  &#34;version&#34;: 1
+}</pre></details><h4>Answers</h4><p><b>200</b> OK</p><p><code>application/json</code>: <a href="#schema-Citizen">Citizen</a></p><details><summary>Example</summary><pre>{
+  &#34;address&#34;: {
+    &#34;ar&#34;: &#34;12 زنقة الورد&#34;,
+    &#34;fr&#34;: &#34;12 rue des Roses&#34;,
+    &#34;quartierId&#34;: &#34;q-1a&#34;
+  },
+  &#34;birth&#34;: {
+    &#34;date&#34;: &#34;1990-04-12&#34;,
+    &#34;place&#34;: &#34;Settat&#34;
+  },
+  &#34;cin&#34;: &#34;W12345&#34;,
+  &#34;gender&#34;: &#34;f&#34;,
+  &#34;id&#34;: &#34;C7M2QK&#34;,
+  &#34;name&#34;: {
+    &#34;ar&#34;: {
+      &#34;first&#34;: &#34;سارة&#34;,
+      &#34;last&#34;: &#34;العلمي&#34;
+    },
+    &#34;fr&#34;: {
+      &#34;first&#34;: &#34;Sara&#34;,
+      &#34;last&#34;: &#34;Alami&#34;
+    }
+  },
+  &#34;officeId&#34;: &#34;annexe-1&#34;,
+  &#34;phone&#34;: &#34;+212600000000&#34;,
+  &#34;source&#34;: &#34;reception&#34;,
+  &#34;version&#34;: 1
+}</pre></details><p><b>400</b> <code>bad_json</code></p><p><b>401</b> <code>not_signed_in</code></p><p><b>403</b> <code>forbidden, password_change_required, cross_site</code></p><p><b>404</b> <code>not_found</code></p><p><b>409</b> <code>changed</code></p><p><b>413</b> <code>too_large</code></p><p><b>422</b> <code>invalid_fields</code></p><p><b>500</b> <code>internal</code></p></section><h2 class="tag">files</h2><section id="post-api-files"><h3><code>POST /api/files</code> <span class="planned">planned</span></h3><p><b>Upload up to 20 JPEG, PNG or PDF files of 10 MB each</b></p><p>Send JPEG rather than HEIC. The type is read from the content. Compression continues in the background. A file that nothing uses is deleted later.</p><p>Roles: kiosk, reception, auxiliaire, counter. Build step 2.</p><h4>Request body</h4><p><code>multipart/form-data</code>: object</p><table><tr><th>Field</th><th>Type</th><th>Notes</th></tr><tr><td><code>purpose</code> <span class="req">required</span></td><td>string</td><td>one of: <code>portrait, document</code></td></tr><tr><td><code>files</code> <span class="req">required</span></td><td>list of string</td><td>maxItems: <code>20</code>; each item: format: <code>binary</code>; contentMediaType: <code>application/octet-stream</code></td></tr></table><h4>Answers</h4><p><b>202</b> Accepted</p><p><code>application/json</code>: object</p><table><tr><th>Field</th><th>Type</th><th>Notes</th></tr><tr><td><code>items</code> <span class="req">required</span></td><td>list of object</td><td><table><tr><th>Field</th><th>Type</th><th>Notes</th></tr><tr><td><code>id</code> <span class="req">required</span></td><td>string</td><td></td></tr><tr><td><code>status</code> <span class="req">required</span></td><td>string</td><td>one of: <code>processing</code></td></tr></table></td></tr></table><details><summary>Example</summary><pre>{
+  &#34;items&#34;: [
+    {
+      &#34;id&#34;: &#34;F8Q2&#34;,
+      &#34;status&#34;: &#34;processing&#34;
+    }
+  ]
+}</pre></details><p><b>400</b> <code>bad_upload</code></p><p><b>401</b> <code>not_signed_in</code></p><p><b>403</b> <code>forbidden, password_change_required, cross_site</code></p><p><b>413</b> <code>too_large</code></p><p><b>415</b> <code>unsupported_type</code></p><p><b>422</b> <code>invalid_fields</code></p><p><b>500</b> <code>internal</code></p><p><b>501</b> <code>not_implemented</code></p></section><section id="get-api-files-id"><h3><code>GET /api/files/{id}</code> <span class="planned">planned</span></h3><p><b>Download a file</b></p><p>Also depends on the purpose and annexe of the file. A tablet can only read the photo of the citizen in front of it, with the visit token.</p><p>Roles: admin, caid, counter, reception, auxiliaire, kiosk. Build step 2.</p><h4>Parameters</h4><table><tr><th>Name</th><th>In</th><th>Type</th><th>Notes</th></tr><tr><td><code>id</code> <span class="req">required</span></td><td>path</td><td>string</td><td></td></tr><tr><td><code>X-Visit-Token</code></td><td>header</td><td>string</td><td><p>Tablets only</p></td></tr></table><h4>Answers</h4><p><b>200</b> The file</p><p><code>image/jpeg</code>: string</p><p><code>image/png</code>: string</p><p><code>application/pdf</code>: string</p><p><b>401</b> <code>not_signed_in</code></p><p><b>403</b> <code>forbidden, password_change_required</code></p><p><b>404</b> <code>not_found</code></p><p><b>500</b> <code>internal</code></p><p><b>501</b> <code>not_implemented</code></p></section><h2 class="tag">requests</h2><section id="get-api-requests"><h3><code>GET /api/requests</code> <span class="planned">planned</span></h3><p><b>Search past requests of my annexe</b></p><p>All filters are optional and combine. Newest first.</p><p>Roles: reception, counter. Build step 4.</p><h4>Parameters</h4><table><tr><th>Name</th><th>In</th><th>Type</th><th>Notes</th></tr><tr><td><code>number</code></td><td>query</td><td>integer</td><td>format: <code>int64</code></td></tr><tr><td><code>cin</code></td><td>query</td><td>string</td><td><p>CIN or other ID number</p></td></tr><tr><td><code>name</code></td><td>query</td><td>string</td><td></td></tr><tr><td><code>status</code></td><td>query</td><td><a href="#schema-Status">Status</a></td><td></td></tr><tr><td><code>from</code></td><td>query</td><td>string</td><td><p>Created on or after</p>format: <code>date</code></td></tr><tr><td><code>to</code></td><td>query</td><td>string</td><td><p>Created on or before</p>format: <code>date</code></td></tr><tr><td><code>cursor</code></td><td>query</td><td>string</td><td><p>nextCursor of the previous page. 50 items per page</p></td></tr></table><h4>Answers</h4><p><b>200</b> OK</p><p><code>application/json</code>: object</p><table><tr><th>Field</th><th>Type</th><th>Notes</th></tr><tr><td><code>items</code> <span class="req">required</span></td><td>list of <a href="#schema-Request">Request</a></td><td></td></tr><tr><td><code>nextCursor</code></td><td>string</td><td><p>Absent on the last page</p></td></tr></table><details><summary>Example</summary><pre>{
+  &#34;items&#34;: [
+    {
+      &#34;citizen&#34;: {
+        &#34;address&#34;: {
+          &#34;ar&#34;: &#34;12 زنقة الورد&#34;,
+          &#34;fr&#34;: &#34;12 rue des Roses&#34;,
+          &#34;quartierId&#34;: &#34;q-1a&#34;
+        },
+        &#34;cin&#34;: &#34;W12345&#34;,
+        &#34;name&#34;: {
+          &#34;ar&#34;: {
+            &#34;first&#34;: &#34;سارة&#34;,
+            &#34;last&#34;: &#34;العلمي&#34;
+          },
+          &#34;fr&#34;: {
+            &#34;first&#34;: &#34;Sara&#34;,
+            &#34;last&#34;: &#34;Alami&#34;
+          }
+        }
+      },
+      &#34;citizenId&#34;: &#34;C7M2QK&#34;,
+      &#34;createdAt&#34;: &#34;2026-12-24T09:00:00Z&#34;,
+      &#34;id&#34;: 1042,
+      &#34;idCheck&#34;: null,
+      &#34;language&#34;: &#34;fr&#34;,
+      &#34;officeId&#34;: &#34;annexe-1&#34;,
+      &#34;purpose&#34;: &#34;Dossier bancaire&#34;,
+      &#34;quartierId&#34;: &#34;q-1a&#34;,
+      &#34;status&#34;: &#34;submitted&#34;,
+      &#34;typeId&#34;: &#34;residence&#34;,
+      &#34;version&#34;: 1
+    }
+  ]
+}</pre></details><p><b>400</b> <code>bad_cursor</code></p><p><b>401</b> <code>not_signed_in</code></p><p><b>403</b> <code>forbidden, password_change_required</code></p><p><b>422</b> <code>invalid_fields</code></p><p><b>500</b> <code>internal</code></p><p><b>501</b> <code>not_implemented</code></p></section><section id="post-api-requests"><h3><code>POST /api/requests</code> <span class="planned">planned</span></h3><p><b>Create a request for a citizen</b></p><p>outside_annexe: params officeId, officeAr, officeFr name the right annexe, when known.</p><p>Roles: reception. Build step 4.</p><h4>Parameters</h4><table><tr><th>Name</th><th>In</th><th>Type</th><th>Notes</th></tr><tr><td><code>Idempotency-Key</code></td><td>header</td><td>string</td><td><p>A random value per form. Sending the form twice creates one request only</p>maxLength: <code>64</code></td></tr></table><h4>Request body</h4><p><code>application/json</code>: object</p><table><tr><th>Field</th><th>Type</th><th>Notes</th></tr><tr><td><code>typeId</code> <span class="req">required</span></td><td>string</td><td><p>An id of GET /api/certificate-types</p></td></tr><tr><td><code>language</code> <span class="req">required</span></td><td>string</td><td>one of: <code>ar, fr</code></td></tr><tr><td><code>purpose</code></td><td>string</td><td></td></tr><tr><td><code>citizenId</code> <span class="req">required</span></td><td>string</td><td></td></tr></table><details><summary>Example</summary><pre>{
+  &#34;citizenId&#34;: &#34;C7M2QK&#34;,
+  &#34;language&#34;: &#34;fr&#34;,
+  &#34;purpose&#34;: &#34;Dossier bancaire&#34;,
+  &#34;typeId&#34;: &#34;residence&#34;
+}</pre></details><h4>Answers</h4><p><b>201</b> Created</p><p><code>application/json</code>: <a href="#schema-Request">Request</a></p><details><summary>Example</summary><pre>{
+  &#34;citizen&#34;: {
+    &#34;address&#34;: {
+      &#34;ar&#34;: &#34;12 زنقة الورد&#34;,
+      &#34;fr&#34;: &#34;12 rue des Roses&#34;,
+      &#34;quartierId&#34;: &#34;q-1a&#34;
+    },
+    &#34;cin&#34;: &#34;W12345&#34;,
+    &#34;name&#34;: {
+      &#34;ar&#34;: {
+        &#34;first&#34;: &#34;سارة&#34;,
+        &#34;last&#34;: &#34;العلمي&#34;
+      },
+      &#34;fr&#34;: {
+        &#34;first&#34;: &#34;Sara&#34;,
+        &#34;last&#34;: &#34;Alami&#34;
+      }
+    }
+  },
+  &#34;citizenId&#34;: &#34;C7M2QK&#34;,
+  &#34;createdAt&#34;: &#34;2026-12-24T09:00:00Z&#34;,
+  &#34;id&#34;: 1042,
+  &#34;idCheck&#34;: null,
+  &#34;language&#34;: &#34;fr&#34;,
+  &#34;officeId&#34;: &#34;annexe-1&#34;,
+  &#34;purpose&#34;: &#34;Dossier bancaire&#34;,
+  &#34;quartierId&#34;: &#34;q-1a&#34;,
+  &#34;status&#34;: &#34;submitted&#34;,
+  &#34;typeId&#34;: &#34;residence&#34;,
+  &#34;version&#34;: 1
+}</pre></details><p><b>400</b> <code>bad_json</code></p><p><b>401</b> <code>not_signed_in</code></p><p><b>403</b> <code>forbidden, password_change_required, cross_site</code></p><p><b>413</b> <code>too_large</code></p><p><b>422</b> <code>outside_annexe, invalid_fields</code></p><p><b>500</b> <code>internal</code></p><p><b>501</b> <code>not_implemented</code></p></section><section id="get-api-requests-queue"><h3><code>GET /api/requests/queue</code> <span class="planned">planned</span></h3><p><b>My work. Refresh it every 30 s</b></p><p>Roles: auxiliaire, counter. Build step 4.</p><h4>Parameters</h4><table><tr><th>Name</th><th>In</th><th>Type</th><th>Notes</th></tr><tr><td><code>status</code></td><td>query</td><td><a href="#schema-Status">Status</a></td><td></td></tr><tr><td><code>cursor</code></td><td>query</td><td>string</td><td><p>nextCursor of the previous page. 50 items per page</p></td></tr></table><h4>Answers</h4><p><b>200</b> OK</p><p><code>application/json</code>: object</p><table><tr><th>Field</th><th>Type</th><th>Notes</th></tr><tr><td><code>items</code> <span class="req">required</span></td><td>list of <a href="#schema-Request">Request</a></td><td></td></tr><tr><td><code>nextCursor</code></td><td>string</td><td><p>Absent on the last page</p></td></tr></table><details><summary>Example</summary><pre>{
+  &#34;items&#34;: [
+    {
+      &#34;citizen&#34;: {
+        &#34;address&#34;: {
+          &#34;ar&#34;: &#34;12 زنقة الورد&#34;,
+          &#34;fr&#34;: &#34;12 rue des Roses&#34;,
+          &#34;quartierId&#34;: &#34;q-1a&#34;
+        },
+        &#34;cin&#34;: &#34;W12345&#34;,
+        &#34;name&#34;: {
+          &#34;ar&#34;: {
+            &#34;first&#34;: &#34;سارة&#34;,
+            &#34;last&#34;: &#34;العلمي&#34;
+          },
+          &#34;fr&#34;: {
+            &#34;first&#34;: &#34;Sara&#34;,
+            &#34;last&#34;: &#34;Alami&#34;
+          }
+        }
+      },
+      &#34;citizenId&#34;: &#34;C7M2QK&#34;,
+      &#34;createdAt&#34;: &#34;2026-12-24T09:00:00Z&#34;,
+      &#34;id&#34;: 1042,
+      &#34;idCheck&#34;: null,
+      &#34;language&#34;: &#34;fr&#34;,
+      &#34;officeId&#34;: &#34;annexe-1&#34;,
+      &#34;purpose&#34;: &#34;Dossier bancaire&#34;,
+      &#34;quartierId&#34;: &#34;q-1a&#34;,
+      &#34;status&#34;: &#34;submitted&#34;,
+      &#34;typeId&#34;: &#34;residence&#34;,
+      &#34;version&#34;: 1
+    }
+  ]
+}</pre></details><p><b>400</b> <code>bad_cursor</code></p><p><b>401</b> <code>not_signed_in</code></p><p><b>403</b> <code>forbidden, password_change_required</code></p><p><b>500</b> <code>internal</code></p><p><b>501</b> <code>not_implemented</code></p></section><section id="get-api-requests-queue-count"><h3><code>GET /api/requests/queue/count</code> <span class="planned">planned</span></h3><p><b>Number of requests waiting for me</b></p><p>Roles: auxiliaire, counter. Build step 4.</p><h4>Answers</h4><p><b>200</b> OK</p><p><code>application/json</code>: object</p><table><tr><th>Field</th><th>Type</th><th>Notes</th></tr><tr><td><code>count</code> <span class="req">required</span></td><td>integer</td><td></td></tr></table><details><summary>Example</summary><pre>{
+  &#34;count&#34;: 3
+}</pre></details><p><b>401</b> <code>not_signed_in</code></p><p><b>403</b> <code>forbidden, password_change_required</code></p><p><b>500</b> <code>internal</code></p><p><b>501</b> <code>not_implemented</code></p></section><section id="get-api-requests-unassigned"><h3><code>GET /api/requests/unassigned</code> <span class="live">live</span></h3><p><b>Submitted requests of my annexe whose quartier has no active auxiliaire</b></p><p>Oldest first. To clear it, give the sector to an auxiliaire.</p><p>Roles: caid.</p><h4>Parameters</h4><table><tr><th>Name</th><th>In</th><th>Type</th><th>Notes</th></tr><tr><td><code>cursor</code></td><td>query</td><td>string</td><td><p>nextCursor of the previous page. 50 items per page</p></td></tr></table><h4>Answers</h4><p><b>200</b> OK</p><p><code>application/json</code>: object</p><table><tr><th>Field</th><th>Type</th><th>Notes</th></tr><tr><td><code>items</code> <span class="req">required</span></td><td>list of <a href="#schema-Request">Request</a></td><td></td></tr><tr><td><code>nextCursor</code></td><td>string</td><td><p>Absent on the last page</p></td></tr></table><details><summary>Example</summary><pre>{
+  &#34;items&#34;: [
+    {
+      &#34;citizen&#34;: {
+        &#34;address&#34;: {
+          &#34;ar&#34;: &#34;12 زنقة الورد&#34;,
+          &#34;fr&#34;: &#34;12 rue des Roses&#34;,
+          &#34;quartierId&#34;: &#34;q-1a&#34;
+        },
+        &#34;cin&#34;: &#34;W12345&#34;,
+        &#34;name&#34;: {
+          &#34;ar&#34;: {
+            &#34;first&#34;: &#34;سارة&#34;,
+            &#34;last&#34;: &#34;العلمي&#34;
+          },
+          &#34;fr&#34;: {
+            &#34;first&#34;: &#34;Sara&#34;,
+            &#34;last&#34;: &#34;Alami&#34;
+          }
+        }
+      },
+      &#34;citizenId&#34;: &#34;C7M2QK&#34;,
+      &#34;createdAt&#34;: &#34;2026-12-24T09:00:00Z&#34;,
+      &#34;id&#34;: 1042,
+      &#34;idCheck&#34;: null,
+      &#34;language&#34;: &#34;fr&#34;,
+      &#34;officeId&#34;: &#34;annexe-1&#34;,
+      &#34;purpose&#34;: &#34;Dossier bancaire&#34;,
+      &#34;quartierId&#34;: &#34;q-1a&#34;,
+      &#34;status&#34;: &#34;submitted&#34;,
+      &#34;typeId&#34;: &#34;residence&#34;,
+      &#34;version&#34;: 1
+    }
+  ]
+}</pre></details><p><b>400</b> <code>bad_cursor</code></p><p><b>401</b> <code>not_signed_in</code></p><p><b>403</b> <code>forbidden, password_change_required</code></p><p><b>500</b> <code>internal</code></p></section><section id="get-api-requests-id"><h3><code>GET /api/requests/{id}</code> <span class="planned">planned</span></h3><p><b>One request with its history</b></p><p>Roles: reception, auxiliaire, counter, caid. Build step 4.</p><h4>Parameters</h4><table><tr><th>Name</th><th>In</th><th>Type</th><th>Notes</th></tr><tr><td><code>id</code> <span class="req">required</span></td><td>path</td><td>integer</td><td>format: <code>int64</code></td></tr></table><h4>Answers</h4><p><b>200</b> OK</p><p><code>application/json</code>: <a href="#schema-RequestDetail">RequestDetail</a></p><details><summary>Example</summary><pre>{
+  &#34;citizen&#34;: {
+    &#34;address&#34;: {
+      &#34;ar&#34;: &#34;12 زنقة الورد&#34;,
+      &#34;fr&#34;: &#34;12 rue des Roses&#34;,
+      &#34;quartierId&#34;: &#34;q-1a&#34;
+    },
+    &#34;cin&#34;: &#34;W12345&#34;,
+    &#34;name&#34;: {
+      &#34;ar&#34;: {
+        &#34;first&#34;: &#34;سارة&#34;,
+        &#34;last&#34;: &#34;العلمي&#34;
+      },
+      &#34;fr&#34;: {
+        &#34;first&#34;: &#34;Sara&#34;,
+        &#34;last&#34;: &#34;Alami&#34;
+      }
+    }
+  },
+  &#34;citizenId&#34;: &#34;C7M2QK&#34;,
+  &#34;createdAt&#34;: &#34;2026-12-24T09:00:00Z&#34;,
+  &#34;history&#34;: [
+    {
+      &#34;at&#34;: &#34;2026-12-24T09:00:00Z&#34;,
+      &#34;event&#34;: &#34;created&#34;,
+      &#34;userId&#34;: &#34;K3QF7Z2MXA&#34;
+    }
+  ],
+  &#34;id&#34;: 1042,
+  &#34;idCheck&#34;: null,
+  &#34;language&#34;: &#34;fr&#34;,
+  &#34;officeId&#34;: &#34;annexe-1&#34;,
+  &#34;purpose&#34;: &#34;Dossier bancaire&#34;,
+  &#34;quartierId&#34;: &#34;q-1a&#34;,
+  &#34;status&#34;: &#34;submitted&#34;,
+  &#34;typeId&#34;: &#34;residence&#34;,
+  &#34;version&#34;: 1
+}</pre></details><p><b>401</b> <code>not_signed_in</code></p><p><b>403</b> <code>forbidden, password_change_required</code></p><p><b>404</b> <code>not_found</code></p><p><b>500</b> <code>internal</code></p><p><b>501</b> <code>not_implemented</code></p></section><section id="post-api-requests-id-validate"><h3><code>POST /api/requests/{id}/validate</code> <span class="planned">planned</span></h3><p><b>The facts are right</b></p><p>The sector must cover the quartier and be assigned to you.</p><p>Roles: auxiliaire. Build step 4.</p><h4>Parameters</h4><table><tr><th>Name</th><th>In</th><th>Type</th><th>Notes</th></tr><tr><td><code>id</code> <span class="req">required</span></td><td>path</td><td>integer</td><td>format: <code>int64</code></td></tr></table><h4>Request body</h4><p><code>application/json</code>: object</p><table><tr><th>Field</th><th>Type</th><th>Notes</th></tr><tr><td><code>sectorId</code> <span class="req">required</span></td><td>string</td><td></td></tr><tr><td><code>comment</code></td><td>string</td><td></td></tr></table><details><summary>Example</summary><pre>{
+  &#34;sectorId&#34;: &#34;s-1&#34;
+}</pre></details><h4>Answers</h4><p><b>200</b> OK</p><p><code>application/json</code>: <a href="#schema-RequestDetail">RequestDetail</a></p><details><summary>Example</summary><pre>{
+  &#34;citizen&#34;: {
+    &#34;address&#34;: {
+      &#34;ar&#34;: &#34;12 زنقة الورد&#34;,
+      &#34;fr&#34;: &#34;12 rue des Roses&#34;,
+      &#34;quartierId&#34;: &#34;q-1a&#34;
+    },
+    &#34;cin&#34;: &#34;W12345&#34;,
+    &#34;name&#34;: {
+      &#34;ar&#34;: {
+        &#34;first&#34;: &#34;سارة&#34;,
+        &#34;last&#34;: &#34;العلمي&#34;
+      },
+      &#34;fr&#34;: {
+        &#34;first&#34;: &#34;Sara&#34;,
+        &#34;last&#34;: &#34;Alami&#34;
+      }
+    }
+  },
+  &#34;citizenId&#34;: &#34;C7M2QK&#34;,
+  &#34;createdAt&#34;: &#34;2026-12-24T09:00:00Z&#34;,
+  &#34;history&#34;: [
+    {
+      &#34;at&#34;: &#34;2026-12-24T09:00:00Z&#34;,
+      &#34;event&#34;: &#34;created&#34;,
+      &#34;userId&#34;: &#34;K3QF7Z2MXA&#34;
+    }
+  ],
+  &#34;id&#34;: 1042,
+  &#34;idCheck&#34;: null,
+  &#34;language&#34;: &#34;fr&#34;,
+  &#34;officeId&#34;: &#34;annexe-1&#34;,
+  &#34;purpose&#34;: &#34;Dossier bancaire&#34;,
+  &#34;quartierId&#34;: &#34;q-1a&#34;,
+  &#34;status&#34;: &#34;submitted&#34;,
+  &#34;typeId&#34;: &#34;residence&#34;,
+  &#34;version&#34;: 1
+}</pre></details><p><b>400</b> <code>bad_json</code></p><p><b>401</b> <code>not_signed_in</code></p><p><b>403</b> <code>forbidden, password_change_required, cross_site</code></p><p><b>404</b> <code>not_found</code></p><p><b>409</b> <code>not_allowed_now</code></p><p><b>413</b> <code>too_large</code></p><p><b>422</b> <code>invalid_fields</code></p><p><b>500</b> <code>internal</code></p><p><b>501</b> <code>not_implemented</code></p></section><section id="post-api-requests-id-refuse"><h3><code>POST /api/requests/{id}/refuse</code> <span class="planned">planned</span></h3><p><b>The facts are wrong</b></p><p>Roles: auxiliaire. Build step 4.</p><h4>Parameters</h4><table><tr><th>Name</th><th>In</th><th>Type</th><th>Notes</th></tr><tr><td><code>id</code> <span class="req">required</span></td><td>path</td><td>integer</td><td>format: <code>int64</code></td></tr></table><h4>Request body</h4><p><code>application/json</code>: object</p><table><tr><th>Field</th><th>Type</th><th>Notes</th></tr><tr><td><code>reasonId</code> <span class="req">required</span></td><td>string</td><td><p>An id of GET /api/refusal-reasons</p></td></tr><tr><td><code>comment</code></td><td>string</td><td></td></tr></table><details><summary>Example</summary><pre>{
+  &#34;comment&#34;: &#34;…&#34;,
+  &#34;reasonId&#34;: &#34;missing_documents&#34;
+}</pre></details><h4>Answers</h4><p><b>200</b> OK</p><p><code>application/json</code>: <a href="#schema-RequestDetail">RequestDetail</a></p><details><summary>Example</summary><pre>{
+  &#34;citizen&#34;: {
+    &#34;address&#34;: {
+      &#34;ar&#34;: &#34;12 زنقة الورد&#34;,
+      &#34;fr&#34;: &#34;12 rue des Roses&#34;,
+      &#34;quartierId&#34;: &#34;q-1a&#34;
+    },
+    &#34;cin&#34;: &#34;W12345&#34;,
+    &#34;name&#34;: {
+      &#34;ar&#34;: {
+        &#34;first&#34;: &#34;سارة&#34;,
+        &#34;last&#34;: &#34;العلمي&#34;
+      },
+      &#34;fr&#34;: {
+        &#34;first&#34;: &#34;Sara&#34;,
+        &#34;last&#34;: &#34;Alami&#34;
+      }
+    }
+  },
+  &#34;citizenId&#34;: &#34;C7M2QK&#34;,
+  &#34;createdAt&#34;: &#34;2026-12-24T09:00:00Z&#34;,
+  &#34;history&#34;: [
+    {
+      &#34;at&#34;: &#34;2026-12-24T09:00:00Z&#34;,
+      &#34;event&#34;: &#34;created&#34;,
+      &#34;userId&#34;: &#34;K3QF7Z2MXA&#34;
+    }
+  ],
+  &#34;id&#34;: 1042,
+  &#34;idCheck&#34;: null,
+  &#34;language&#34;: &#34;fr&#34;,
+  &#34;officeId&#34;: &#34;annexe-1&#34;,
+  &#34;purpose&#34;: &#34;Dossier bancaire&#34;,
+  &#34;quartierId&#34;: &#34;q-1a&#34;,
+  &#34;status&#34;: &#34;submitted&#34;,
+  &#34;typeId&#34;: &#34;residence&#34;,
+  &#34;version&#34;: 1
+}</pre></details><p><b>400</b> <code>bad_json</code></p><p><b>401</b> <code>not_signed_in</code></p><p><b>403</b> <code>forbidden, password_change_required, cross_site</code></p><p><b>404</b> <code>not_found</code></p><p><b>409</b> <code>not_allowed_now</code></p><p><b>413</b> <code>too_large</code></p><p><b>422</b> <code>invalid_fields</code></p><p><b>500</b> <code>internal</code></p><p><b>501</b> <code>not_implemented</code></p></section><section id="post-api-requests-id-print"><h3><code>POST /api/requests/{id}/print</code> <span class="planned">planned</span></h3><p><b>Get the data to print, and record the printing</b></p><p>Roles: counter. Build step 5. <span class="req">Open questions: Q1, Q5.</span></p><h4>Parameters</h4><table><tr><th>Name</th><th>In</th><th>Type</th><th>Notes</th></tr><tr><td><code>id</code> <span class="req">required</span></td><td>path</td><td>integer</td><td>format: <code>int64</code></td></tr></table><h4>Answers</h4><p><b>200</b> The content is not defined yet. See Q1, Q5</p><p><b>401</b> <code>not_signed_in</code></p><p><b>403</b> <code>forbidden, password_change_required, cross_site</code></p><p><b>404</b> <code>not_found</code></p><p><b>500</b> <code>internal</code></p><p><b>501</b> <code>not_implemented</code></p></section><section id="post-api-requests-id-id-check"><h3><code>POST /api/requests/{id}/id-check</code> <span class="planned">planned</span></h3><p><b>I have checked the ID card</b></p><p>Roles: counter. Build step 4.</p><h4>Parameters</h4><table><tr><th>Name</th><th>In</th><th>Type</th><th>Notes</th></tr><tr><td><code>id</code> <span class="req">required</span></td><td>path</td><td>integer</td><td>format: <code>int64</code></td></tr></table><h4>Answers</h4><p><b>200</b> OK</p><p><code>application/json</code>: <a href="#schema-RequestDetail">RequestDetail</a></p><details><summary>Example</summary><pre>{
+  &#34;citizen&#34;: {
+    &#34;address&#34;: {
+      &#34;ar&#34;: &#34;12 زنقة الورد&#34;,
+      &#34;fr&#34;: &#34;12 rue des Roses&#34;,
+      &#34;quartierId&#34;: &#34;q-1a&#34;
+    },
+    &#34;cin&#34;: &#34;W12345&#34;,
+    &#34;name&#34;: {
+      &#34;ar&#34;: {
+        &#34;first&#34;: &#34;سارة&#34;,
+        &#34;last&#34;: &#34;العلمي&#34;
+      },
+      &#34;fr&#34;: {
+        &#34;first&#34;: &#34;Sara&#34;,
+        &#34;last&#34;: &#34;Alami&#34;
+      }
+    }
+  },
+  &#34;citizenId&#34;: &#34;C7M2QK&#34;,
+  &#34;createdAt&#34;: &#34;2026-12-24T09:00:00Z&#34;,
+  &#34;history&#34;: [
+    {
+      &#34;at&#34;: &#34;2026-12-24T09:00:00Z&#34;,
+      &#34;event&#34;: &#34;created&#34;,
+      &#34;userId&#34;: &#34;K3QF7Z2MXA&#34;
+    }
+  ],
+  &#34;id&#34;: 1042,
+  &#34;idCheck&#34;: null,
+  &#34;language&#34;: &#34;fr&#34;,
+  &#34;officeId&#34;: &#34;annexe-1&#34;,
+  &#34;purpose&#34;: &#34;Dossier bancaire&#34;,
+  &#34;quartierId&#34;: &#34;q-1a&#34;,
+  &#34;status&#34;: &#34;submitted&#34;,
+  &#34;typeId&#34;: &#34;residence&#34;,
+  &#34;version&#34;: 1
+}</pre></details><p><b>401</b> <code>not_signed_in</code></p><p><b>403</b> <code>forbidden, password_change_required, cross_site</code></p><p><b>404</b> <code>not_found</code></p><p><b>409</b> <code>not_allowed_now</code></p><p><b>500</b> <code>internal</code></p><p><b>501</b> <code>not_implemented</code></p></section><section id="post-api-requests-id-sign"><h3><code>POST /api/requests/{id}/sign</code> <span class="planned">planned</span></h3><p><b>The caïd has signed the paper</b></p><p>Roles: counter. Build step 4.</p><h4>Parameters</h4><table><tr><th>Name</th><th>In</th><th>Type</th><th>Notes</th></tr><tr><td><code>id</code> <span class="req">required</span></td><td>path</td><td>integer</td><td>format: <code>int64</code></td></tr></table><h4>Request body</h4><p><code>application/json</code>: object</p><table><tr><th>Field</th><th>Type</th><th>Notes</th></tr><tr><td><code>sendSms</code></td><td>boolean</td><td>default: <code>false</code></td></tr><tr><td><code>reasonId</code></td><td>string</td><td><p>Required when no auxiliaire has validated</p></td></tr><tr><td><code>comment</code></td><td>string</td><td></td></tr></table><details><summary>Example</summary><pre>{
+  &#34;sendSms&#34;: true
+}</pre></details><h4>Answers</h4><p><b>200</b> OK</p><p><code>application/json</code>: <a href="#schema-RequestDetail">RequestDetail</a></p><details><summary>Example</summary><pre>{
+  &#34;citizen&#34;: {
+    &#34;address&#34;: {
+      &#34;ar&#34;: &#34;12 زنقة الورد&#34;,
+      &#34;fr&#34;: &#34;12 rue des Roses&#34;,
+      &#34;quartierId&#34;: &#34;q-1a&#34;
+    },
+    &#34;cin&#34;: &#34;W12345&#34;,
+    &#34;name&#34;: {
+      &#34;ar&#34;: {
+        &#34;first&#34;: &#34;سارة&#34;,
+        &#34;last&#34;: &#34;العلمي&#34;
+      },
+      &#34;fr&#34;: {
+        &#34;first&#34;: &#34;Sara&#34;,
+        &#34;last&#34;: &#34;Alami&#34;
+      }
+    }
+  },
+  &#34;citizenId&#34;: &#34;C7M2QK&#34;,
+  &#34;createdAt&#34;: &#34;2026-12-24T09:00:00Z&#34;,
+  &#34;history&#34;: [
+    {
+      &#34;at&#34;: &#34;2026-12-24T09:00:00Z&#34;,
+      &#34;event&#34;: &#34;created&#34;,
+      &#34;userId&#34;: &#34;K3QF7Z2MXA&#34;
+    }
+  ],
+  &#34;id&#34;: 1042,
+  &#34;idCheck&#34;: null,
+  &#34;language&#34;: &#34;fr&#34;,
+  &#34;officeId&#34;: &#34;annexe-1&#34;,
+  &#34;purpose&#34;: &#34;Dossier bancaire&#34;,
+  &#34;quartierId&#34;: &#34;q-1a&#34;,
+  &#34;status&#34;: &#34;submitted&#34;,
+  &#34;typeId&#34;: &#34;residence&#34;,
+  &#34;version&#34;: 1
+}</pre></details><p><b>400</b> <code>bad_json</code></p><p><b>401</b> <code>not_signed_in</code></p><p><b>403</b> <code>forbidden, password_change_required, cross_site</code></p><p><b>404</b> <code>not_found</code></p><p><b>409</b> <code>not_allowed_now, id_check_missing</code></p><p><b>413</b> <code>too_large</code></p><p><b>422</b> <code>invalid_fields</code></p><p><b>500</b> <code>internal</code></p><p><b>501</b> <code>not_implemented</code></p></section><section id="post-api-requests-id-reject"><h3><code>POST /api/requests/{id}/reject</code> <span class="planned">planned</span></h3><p><b>Refused by the counter or the caïd</b></p><p>Roles: counter. Build step 4.</p><h4>Parameters</h4><table><tr><th>Name</th><th>In</th><th>Type</th><th>Notes</th></tr><tr><td><code>id</code> <span class="req">required</span></td><td>path</td><td>integer</td><td>format: <code>int64</code></td></tr></table><h4>Request body</h4><p><code>application/json</code>: object</p><table><tr><th>Field</th><th>Type</th><th>Notes</th></tr><tr><td><code>reasonId</code> <span class="req">required</span></td><td>string</td><td><p>An id of GET /api/refusal-reasons</p></td></tr><tr><td><code>comment</code></td><td>string</td><td></td></tr></table><details><summary>Example</summary><pre>{
+  &#34;comment&#34;: &#34;…&#34;,
+  &#34;reasonId&#34;: &#34;missing_documents&#34;
+}</pre></details><h4>Answers</h4><p><b>200</b> OK</p><p><code>application/json</code>: <a href="#schema-RequestDetail">RequestDetail</a></p><details><summary>Example</summary><pre>{
+  &#34;citizen&#34;: {
+    &#34;address&#34;: {
+      &#34;ar&#34;: &#34;12 زنقة الورد&#34;,
+      &#34;fr&#34;: &#34;12 rue des Roses&#34;,
+      &#34;quartierId&#34;: &#34;q-1a&#34;
+    },
+    &#34;cin&#34;: &#34;W12345&#34;,
+    &#34;name&#34;: {
+      &#34;ar&#34;: {
+        &#34;first&#34;: &#34;سارة&#34;,
+        &#34;last&#34;: &#34;العلمي&#34;
+      },
+      &#34;fr&#34;: {
+        &#34;first&#34;: &#34;Sara&#34;,
+        &#34;last&#34;: &#34;Alami&#34;
+      }
+    }
+  },
+  &#34;citizenId&#34;: &#34;C7M2QK&#34;,
+  &#34;createdAt&#34;: &#34;2026-12-24T09:00:00Z&#34;,
+  &#34;history&#34;: [
+    {
+      &#34;at&#34;: &#34;2026-12-24T09:00:00Z&#34;,
+      &#34;event&#34;: &#34;created&#34;,
+      &#34;userId&#34;: &#34;K3QF7Z2MXA&#34;
+    }
+  ],
+  &#34;id&#34;: 1042,
+  &#34;idCheck&#34;: null,
+  &#34;language&#34;: &#34;fr&#34;,
+  &#34;officeId&#34;: &#34;annexe-1&#34;,
+  &#34;purpose&#34;: &#34;Dossier bancaire&#34;,
+  &#34;quartierId&#34;: &#34;q-1a&#34;,
+  &#34;status&#34;: &#34;submitted&#34;,
+  &#34;typeId&#34;: &#34;residence&#34;,
+  &#34;version&#34;: 1
+}</pre></details><p><b>400</b> <code>bad_json</code></p><p><b>401</b> <code>not_signed_in</code></p><p><b>403</b> <code>forbidden, password_change_required, cross_site</code></p><p><b>404</b> <code>not_found</code></p><p><b>409</b> <code>not_allowed_now</code></p><p><b>413</b> <code>too_large</code></p><p><b>422</b> <code>invalid_fields</code></p><p><b>500</b> <code>internal</code></p><p><b>501</b> <code>not_implemented</code></p></section><section id="post-api-requests-id-deliver"><h3><code>POST /api/requests/{id}/deliver</code> <span class="planned">planned</span></h3><p><b>Handed to the citizen</b></p><p>Roles: counter. Build step 4.</p><h4>Parameters</h4><table><tr><th>Name</th><th>In</th><th>Type</th><th>Notes</th></tr><tr><td><code>id</code> <span class="req">required</span></td><td>path</td><td>integer</td><td>format: <code>int64</code></td></tr></table><h4>Answers</h4><p><b>200</b> OK</p><p><code>application/json</code>: <a href="#schema-RequestDetail">RequestDetail</a></p><details><summary>Example</summary><pre>{
+  &#34;citizen&#34;: {
+    &#34;address&#34;: {
+      &#34;ar&#34;: &#34;12 زنقة الورد&#34;,
+      &#34;fr&#34;: &#34;12 rue des Roses&#34;,
+      &#34;quartierId&#34;: &#34;q-1a&#34;
+    },
+    &#34;cin&#34;: &#34;W12345&#34;,
+    &#34;name&#34;: {
+      &#34;ar&#34;: {
+        &#34;first&#34;: &#34;سارة&#34;,
+        &#34;last&#34;: &#34;العلمي&#34;
+      },
+      &#34;fr&#34;: {
+        &#34;first&#34;: &#34;Sara&#34;,
+        &#34;last&#34;: &#34;Alami&#34;
+      }
+    }
+  },
+  &#34;citizenId&#34;: &#34;C7M2QK&#34;,
+  &#34;createdAt&#34;: &#34;2026-12-24T09:00:00Z&#34;,
+  &#34;history&#34;: [
+    {
+      &#34;at&#34;: &#34;2026-12-24T09:00:00Z&#34;,
+      &#34;event&#34;: &#34;created&#34;,
+      &#34;userId&#34;: &#34;K3QF7Z2MXA&#34;
+    }
+  ],
+  &#34;id&#34;: 1042,
+  &#34;idCheck&#34;: null,
+  &#34;language&#34;: &#34;fr&#34;,
+  &#34;officeId&#34;: &#34;annexe-1&#34;,
+  &#34;purpose&#34;: &#34;Dossier bancaire&#34;,
+  &#34;quartierId&#34;: &#34;q-1a&#34;,
+  &#34;status&#34;: &#34;submitted&#34;,
+  &#34;typeId&#34;: &#34;residence&#34;,
+  &#34;version&#34;: 1
+}</pre></details><p><b>401</b> <code>not_signed_in</code></p><p><b>403</b> <code>forbidden, password_change_required, cross_site</code></p><p><b>404</b> <code>not_found</code></p><p><b>409</b> <code>not_allowed_now</code></p><p><b>500</b> <code>internal</code></p><p><b>501</b> <code>not_implemented</code></p></section><section id="post-api-requests-id-cancel"><h3><code>POST /api/requests/{id}/cancel</code> <span class="planned">planned</span></h3><p><b>Cancel</b></p><p>A reason is required once signed. Reception can cancel only before validation.</p><p>Roles: reception, counter. Build step 4.</p><h4>Parameters</h4><table><tr><th>Name</th><th>In</th><th>Type</th><th>Notes</th></tr><tr><td><code>id</code> <span class="req">required</span></td><td>path</td><td>integer</td><td>format: <code>int64</code></td></tr></table><h4>Request body</h4><p><code>application/json</code>: object</p><table><tr><th>Field</th><th>Type</th><th>Notes</th></tr><tr><td><code>reasonId</code></td><td>string</td><td><p>An id of GET /api/refusal-reasons</p></td></tr><tr><td><code>comment</code></td><td>string</td><td></td></tr></table><details><summary>Example</summary><pre>{
+  &#34;comment&#34;: &#34;…&#34;,
+  &#34;reasonId&#34;: &#34;missing_documents&#34;
+}</pre></details><h4>Answers</h4><p><b>200</b> OK</p><p><code>application/json</code>: <a href="#schema-RequestDetail">RequestDetail</a></p><details><summary>Example</summary><pre>{
+  &#34;citizen&#34;: {
+    &#34;address&#34;: {
+      &#34;ar&#34;: &#34;12 زنقة الورد&#34;,
+      &#34;fr&#34;: &#34;12 rue des Roses&#34;,
+      &#34;quartierId&#34;: &#34;q-1a&#34;
+    },
+    &#34;cin&#34;: &#34;W12345&#34;,
+    &#34;name&#34;: {
+      &#34;ar&#34;: {
+        &#34;first&#34;: &#34;سارة&#34;,
+        &#34;last&#34;: &#34;العلمي&#34;
+      },
+      &#34;fr&#34;: {
+        &#34;first&#34;: &#34;Sara&#34;,
+        &#34;last&#34;: &#34;Alami&#34;
+      }
+    }
+  },
+  &#34;citizenId&#34;: &#34;C7M2QK&#34;,
+  &#34;createdAt&#34;: &#34;2026-12-24T09:00:00Z&#34;,
+  &#34;history&#34;: [
+    {
+      &#34;at&#34;: &#34;2026-12-24T09:00:00Z&#34;,
+      &#34;event&#34;: &#34;created&#34;,
+      &#34;userId&#34;: &#34;K3QF7Z2MXA&#34;
+    }
+  ],
+  &#34;id&#34;: 1042,
+  &#34;idCheck&#34;: null,
+  &#34;language&#34;: &#34;fr&#34;,
+  &#34;officeId&#34;: &#34;annexe-1&#34;,
+  &#34;purpose&#34;: &#34;Dossier bancaire&#34;,
+  &#34;quartierId&#34;: &#34;q-1a&#34;,
+  &#34;status&#34;: &#34;submitted&#34;,
+  &#34;typeId&#34;: &#34;residence&#34;,
+  &#34;version&#34;: 1
+}</pre></details><p><b>400</b> <code>bad_json</code></p><p><b>401</b> <code>not_signed_in</code></p><p><b>403</b> <code>forbidden, password_change_required, cross_site</code></p><p><b>404</b> <code>not_found</code></p><p><b>409</b> <code>not_allowed_now</code></p><p><b>413</b> <code>too_large</code></p><p><b>422</b> <code>invalid_fields</code></p><p><b>500</b> <code>internal</code></p><p><b>501</b> <code>not_implemented</code></p></section><h2 class="tag">settings</h2><section id="get-api-certificate-types"><h3><code>GET /api/certificate-types</code> <span class="planned">planned</span></h3><p><b>List certificate types</b></p><p>Active ones only, unless includeInactive is set.</p><p>Roles: admin, caid, counter, reception, auxiliaire, kiosk. Build step 4.</p><h4>Parameters</h4><table><tr><th>Name</th><th>In</th><th>Type</th><th>Notes</th></tr><tr><td><code>includeInactive</code></td><td>query</td><td>boolean</td><td><p>Admin only: also return deactivated ones</p></td></tr></table><h4>Answers</h4><p><b>200</b> OK</p><p><code>application/json</code>: object</p><table><tr><th>Field</th><th>Type</th><th>Notes</th></tr><tr><td><code>items</code> <span class="req">required</span></td><td>list of <a href="#schema-CertificateType">CertificateType</a></td><td></td></tr></table><details><summary>Example</summary><pre>{
+  &#34;items&#34;: [
+    {
+      &#34;active&#34;: true,
+      &#34;id&#34;: &#34;residence&#34;,
+      &#34;name&#34;: {
+        &#34;ar&#34;: &#34;شهادة السكنى&#34;,
+        &#34;fr&#34;: &#34;Certificat de résidence&#34;
+      },
+      &#34;version&#34;: 1
+    }
+  ]
+}</pre></details><p><b>401</b> <code>not_signed_in</code></p><p><b>403</b> <code>forbidden, password_change_required</code></p><p><b>500</b> <code>internal</code></p><p><b>501</b> <code>not_implemented</code></p></section><section id="post-api-certificate-types"><h3><code>POST /api/certificate-types</code> <span class="planned">planned</span></h3><p><b>Add a certificate type</b></p><p>Arabic and French are both required, unique ignoring case.</p><p>Roles: admin. Build step 6.</p><h4>Request body</h4><p><code>application/json</code>: object</p><table><tr><th>Field</th><th>Type</th><th>Notes</th></tr><tr><td><code>id</code> <span class="req">required</span></td><td>string</td><td><p>Short code chosen at creation, for example residence. It never changes</p></td></tr><tr><td><code>name</code> <span class="req">required</span></td><td><a href="#schema-Label">Label</a></td><td></td></tr></table><details><summary>Example</summary><pre>{
+  &#34;id&#34;: &#34;residence&#34;,
+  &#34;name&#34;: {
+    &#34;ar&#34;: &#34;شهادة السكنى&#34;,
+    &#34;fr&#34;: &#34;Certificat de résidence&#34;
+  }
+}</pre></details><h4>Answers</h4><p><b>201</b> Created</p><p><code>application/json</code>: <a href="#schema-CertificateType">CertificateType</a></p><details><summary>Example</summary><pre>{
+  &#34;active&#34;: true,
+  &#34;id&#34;: &#34;residence&#34;,
+  &#34;name&#34;: {
+    &#34;ar&#34;: &#34;شهادة السكنى&#34;,
+    &#34;fr&#34;: &#34;Certificat de résidence&#34;
+  },
+  &#34;version&#34;: 1
+}</pre></details><p><b>400</b> <code>bad_json</code></p><p><b>401</b> <code>not_signed_in</code></p><p><b>403</b> <code>forbidden, password_change_required, cross_site</code></p><p><b>409</b> <code>name_taken</code></p><p><b>413</b> <code>too_large</code></p><p><b>422</b> <code>invalid_fields</code></p><p><b>500</b> <code>internal</code></p><p><b>501</b> <code>not_implemented</code></p></section><section id="patch-api-certificate-types-id"><h3><code>PATCH /api/certificate-types/{id}</code> <span class="planned">planned</span></h3><p><b>Edit, deactivate or reactivate a certificate type</b></p><p>Send version and only the fields to change. Arabic and French are both required, unique ignoring case.</p><p>Roles: admin. Build step 6.</p><h4>Parameters</h4><table><tr><th>Name</th><th>In</th><th>Type</th><th>Notes</th></tr><tr><td><code>id</code> <span class="req">required</span></td><td>path</td><td>string</td><td></td></tr></table><h4>Request body</h4><p><code>application/json</code>: object</p><table><tr><th>Field</th><th>Type</th><th>Notes</th></tr><tr><td><code>version</code> <span class="req">required</span></td><td>integer</td><td>format: <code>int64</code></td></tr><tr><td><code>name</code></td><td><a href="#schema-Label">Label</a></td><td></td></tr><tr><td><code>active</code></td><td>boolean</td><td></td></tr></table><details><summary>Example</summary><pre>{
+  &#34;active&#34;: false,
+  &#34;version&#34;: 1
+}</pre></details><h4>Answers</h4><p><b>200</b> OK</p><p><code>application/json</code>: <a href="#schema-CertificateType">CertificateType</a></p><details><summary>Example</summary><pre>{
+  &#34;active&#34;: true,
+  &#34;id&#34;: &#34;residence&#34;,
+  &#34;name&#34;: {
+    &#34;ar&#34;: &#34;شهادة السكنى&#34;,
+    &#34;fr&#34;: &#34;Certificat de résidence&#34;
+  },
+  &#34;version&#34;: 1
+}</pre></details><p><b>400</b> <code>bad_json</code></p><p><b>401</b> <code>not_signed_in</code></p><p><b>403</b> <code>forbidden, password_change_required, cross_site</code></p><p><b>404</b> <code>not_found</code></p><p><b>409</b> <code>name_taken, version_conflict</code></p><p><b>413</b> <code>too_large</code></p><p><b>422</b> <code>invalid_fields</code></p><p><b>500</b> <code>internal</code></p><p><b>501</b> <code>not_implemented</code></p></section><section id="get-api-refusal-reasons"><h3><code>GET /api/refusal-reasons</code> <span class="planned">planned</span></h3><p><b>List refusal reasons</b></p><p>Active ones only, unless includeInactive is set.</p><p>Roles: admin, caid, counter, reception, auxiliaire, kiosk. Build step 4.</p><h4>Parameters</h4><table><tr><th>Name</th><th>In</th><th>Type</th><th>Notes</th></tr><tr><td><code>includeInactive</code></td><td>query</td><td>boolean</td><td><p>Admin only: also return deactivated ones</p></td></tr></table><h4>Answers</h4><p><b>200</b> OK</p><p><code>application/json</code>: object</p><table><tr><th>Field</th><th>Type</th><th>Notes</th></tr><tr><td><code>items</code> <span class="req">required</span></td><td>list of <a href="#schema-RefusalReason">RefusalReason</a></td><td></td></tr></table><details><summary>Example</summary><pre>{
+  &#34;items&#34;: [
+    {
+      &#34;active&#34;: true,
+      &#34;id&#34;: &#34;not_resident&#34;,
+      &#34;label&#34;: {
+        &#34;ar&#34;: &#34;غير مقيم&#34;,
+        &#34;fr&#34;: &#34;Non résident&#34;
+      },
+      &#34;version&#34;: 1
+    }
+  ]
+}</pre></details><p><b>401</b> <code>not_signed_in</code></p><p><b>403</b> <code>forbidden, password_change_required</code></p><p><b>500</b> <code>internal</code></p><p><b>501</b> <code>not_implemented</code></p></section><section id="post-api-refusal-reasons"><h3><code>POST /api/refusal-reasons</code> <span class="planned">planned</span></h3><p><b>Add a refusal reason</b></p><p>Arabic and French are both required, unique ignoring case.</p><p>Roles: admin. Build step 6.</p><h4>Request body</h4><p><code>application/json</code>: object</p><table><tr><th>Field</th><th>Type</th><th>Notes</th></tr><tr><td><code>id</code> <span class="req">required</span></td><td>string</td><td><p>Short code chosen at creation. It never changes</p></td></tr><tr><td><code>label</code> <span class="req">required</span></td><td><a href="#schema-Label">Label</a></td><td></td></tr></table><details><summary>Example</summary><pre>{
+  &#34;id&#34;: &#34;not_resident&#34;,
+  &#34;label&#34;: {
+    &#34;ar&#34;: &#34;غير مقيم&#34;,
+    &#34;fr&#34;: &#34;Non résident&#34;
+  }
+}</pre></details><h4>Answers</h4><p><b>201</b> Created</p><p><code>application/json</code>: <a href="#schema-RefusalReason">RefusalReason</a></p><details><summary>Example</summary><pre>{
+  &#34;active&#34;: true,
+  &#34;id&#34;: &#34;not_resident&#34;,
+  &#34;label&#34;: {
+    &#34;ar&#34;: &#34;غير مقيم&#34;,
+    &#34;fr&#34;: &#34;Non résident&#34;
+  },
+  &#34;version&#34;: 1
+}</pre></details><p><b>400</b> <code>bad_json</code></p><p><b>401</b> <code>not_signed_in</code></p><p><b>403</b> <code>forbidden, password_change_required, cross_site</code></p><p><b>409</b> <code>name_taken</code></p><p><b>413</b> <code>too_large</code></p><p><b>422</b> <code>invalid_fields</code></p><p><b>500</b> <code>internal</code></p><p><b>501</b> <code>not_implemented</code></p></section><section id="patch-api-refusal-reasons-id"><h3><code>PATCH /api/refusal-reasons/{id}</code> <span class="planned">planned</span></h3><p><b>Edit, deactivate or reactivate a refusal reason</b></p><p>Send version and only the fields to change. Arabic and French are both required, unique ignoring case.</p><p>Roles: admin. Build step 6.</p><h4>Parameters</h4><table><tr><th>Name</th><th>In</th><th>Type</th><th>Notes</th></tr><tr><td><code>id</code> <span class="req">required</span></td><td>path</td><td>string</td><td></td></tr></table><h4>Request body</h4><p><code>application/json</code>: object</p><table><tr><th>Field</th><th>Type</th><th>Notes</th></tr><tr><td><code>version</code> <span class="req">required</span></td><td>integer</td><td>format: <code>int64</code></td></tr><tr><td><code>label</code></td><td><a href="#schema-Label">Label</a></td><td></td></tr><tr><td><code>active</code></td><td>boolean</td><td></td></tr></table><details><summary>Example</summary><pre>{
+  &#34;active&#34;: false,
+  &#34;version&#34;: 1
+}</pre></details><h4>Answers</h4><p><b>200</b> OK</p><p><code>application/json</code>: <a href="#schema-RefusalReason">RefusalReason</a></p><details><summary>Example</summary><pre>{
+  &#34;active&#34;: true,
+  &#34;id&#34;: &#34;not_resident&#34;,
+  &#34;label&#34;: {
+    &#34;ar&#34;: &#34;غير مقيم&#34;,
+    &#34;fr&#34;: &#34;Non résident&#34;
+  },
+  &#34;version&#34;: 1
+}</pre></details><p><b>400</b> <code>bad_json</code></p><p><b>401</b> <code>not_signed_in</code></p><p><b>403</b> <code>forbidden, password_change_required, cross_site</code></p><p><b>404</b> <code>not_found</code></p><p><b>409</b> <code>name_taken, version_conflict</code></p><p><b>413</b> <code>too_large</code></p><p><b>422</b> <code>invalid_fields</code></p><p><b>500</b> <code>internal</code></p><p><b>501</b> <code>not_implemented</code></p></section><h2 class="tag">messages</h2><section id="get-api-messages"><h3><code>GET /api/messages</code> <span class="planned">planned</span></h3><p><b>SMS of my annexe, newest first</b></p><p>Use status=failed to show what needs a phone call or a retry.</p><p>Roles: counter. Build step 5.</p><h4>Parameters</h4><table><tr><th>Name</th><th>In</th><th>Type</th><th>Notes</th></tr><tr><td><code>status</code></td><td>query</td><td>string</td><td>one of: <code>queued, sent, failed</code></td></tr><tr><td><code>cursor</code></td><td>query</td><td>string</td><td><p>nextCursor of the previous page. 50 items per page</p></td></tr></table><h4>Answers</h4><p><b>200</b> OK</p><p><code>application/json</code>: object</p><table><tr><th>Field</th><th>Type</th><th>Notes</th></tr><tr><td><code>items</code> <span class="req">required</span></td><td>list of <a href="#schema-Message">Message</a></td><td></td></tr><tr><td><code>nextCursor</code></td><td>string</td><td><p>Absent on the last page</p></td></tr></table><details><summary>Example</summary><pre>{
+  &#34;items&#34;: [
+    {
+      &#34;attempts&#34;: 5,
+      &#34;createdAt&#34;: &#34;2026-12-24T09:00:00Z&#34;,
+      &#34;id&#34;: &#34;M4X9&#34;,
+      &#34;phone&#34;: &#34;+212600000000&#34;,
+      &#34;requestId&#34;: 1042,
+      &#34;status&#34;: &#34;failed&#34;,
+      &#34;text&#34;: &#34;…&#34;
+    }
+  ]
+}</pre></details><p><b>400</b> <code>bad_cursor</code></p><p><b>401</b> <code>not_signed_in</code></p><p><b>403</b> <code>forbidden, password_change_required</code></p><p><b>500</b> <code>internal</code></p><p><b>501</b> <code>not_implemented</code></p></section><section id="post-api-messages-id-retry"><h3><code>POST /api/messages/{id}/retry</code> <span class="planned">planned</span></h3><p><b>Send a failed SMS again</b></p><p>Roles: counter. Build step 5.</p><h4>Parameters</h4><table><tr><th>Name</th><th>In</th><th>Type</th><th>Notes</th></tr><tr><td><code>id</code> <span class="req">required</span></td><td>path</td><td>string</td><td></td></tr></table><h4>Answers</h4><p><b>200</b> OK</p><p><code>application/json</code>: <a href="#schema-Message">Message</a></p><details><summary>Example</summary><pre>{
+  &#34;attempts&#34;: 5,
+  &#34;createdAt&#34;: &#34;2026-12-24T09:00:00Z&#34;,
+  &#34;id&#34;: &#34;M4X9&#34;,
+  &#34;phone&#34;: &#34;+212600000000&#34;,
+  &#34;requestId&#34;: 1042,
+  &#34;status&#34;: &#34;failed&#34;,
+  &#34;text&#34;: &#34;…&#34;
+}</pre></details><p><b>401</b> <code>not_signed_in</code></p><p><b>403</b> <code>forbidden, password_change_required, cross_site</code></p><p><b>404</b> <code>not_found</code></p><p><b>409</b> <code>not_failed</code></p><p><b>500</b> <code>internal</code></p><p><b>501</b> <code>not_implemented</code></p></section><h2 class="tag">audit</h2><section id="get-api-audit-accounts"><h3><code>GET /api/audit/accounts</code> <span class="planned">planned</span></h3><p><b>Admin actions on accounts</b></p><p>Newest first. Read only: entries are never changed.</p><p>Roles: admin. Build step 6.</p><h4>Parameters</h4><table><tr><th>Name</th><th>In</th><th>Type</th><th>Notes</th></tr><tr><td><code>actorId</code></td><td>query</td><td>string</td><td></td></tr><tr><td><code>targetId</code></td><td>query</td><td>string</td><td></td></tr><tr><td><code>from</code></td><td>query</td><td>string</td><td>format: <code>date</code></td></tr><tr><td><code>to</code></td><td>query</td><td>string</td><td>format: <code>date</code></td></tr><tr><td><code>cursor</code></td><td>query</td><td>string</td><td><p>nextCursor of the previous page. 50 items per page</p></td></tr></table><h4>Answers</h4><p><b>200</b> OK</p><p><code>application/json</code>: object</p><table><tr><th>Field</th><th>Type</th><th>Notes</th></tr><tr><td><code>items</code> <span class="req">required</span></td><td>list of <a href="#schema-AuditEntry">AuditEntry</a></td><td></td></tr><tr><td><code>nextCursor</code></td><td>string</td><td><p>Absent on the last page</p></td></tr></table><details><summary>Example</summary><pre>{
+  &#34;items&#34;: [
+    {
+      &#34;action&#34;: &#34;user.update&#34;,
+      &#34;actor&#34;: &#34;admin&#34;,
+      &#34;actorId&#34;: &#34;admin&#34;,
+      &#34;at&#34;: &#34;2026-12-24T09:00:00Z&#34;,
+      &#34;changes&#34;: {
+        &#34;active&#34;: {
+          &#34;from&#34;: true,
+          &#34;to&#34;: false
+        }
+      },
+      &#34;requestId&#34;: &#34;R1&#34;,
+      &#34;targetId&#34;: &#34;K3QF7Z2MXA&#34;
+    }
+  ]
+}</pre></details><p><b>400</b> <code>bad_cursor</code></p><p><b>401</b> <code>not_signed_in</code></p><p><b>403</b> <code>forbidden, password_change_required</code></p><p><b>422</b> <code>invalid_fields</code></p><p><b>500</b> <code>internal</code></p><p><b>501</b> <code>not_implemented</code></p></section><section id="get-api-audit-territory"><h3><code>GET /api/audit/territory</code> <span class="planned">planned</span></h3><p><b>Admin actions on the territory</b></p><p>Newest first. Read only: entries are never changed.</p><p>Roles: admin. Build step 6.</p><h4>Parameters</h4><table><tr><th>Name</th><th>In</th><th>Type</th><th>Notes</th></tr><tr><td><code>actorId</code></td><td>query</td><td>string</td><td></td></tr><tr><td><code>targetId</code></td><td>query</td><td>string</td><td></td></tr><tr><td><code>from</code></td><td>query</td><td>string</td><td>format: <code>date</code></td></tr><tr><td><code>to</code></td><td>query</td><td>string</td><td>format: <code>date</code></td></tr><tr><td><code>cursor</code></td><td>query</td><td>string</td><td><p>nextCursor of the previous page. 50 items per page</p></td></tr></table><h4>Answers</h4><p><b>200</b> OK</p><p><code>application/json</code>: object</p><table><tr><th>Field</th><th>Type</th><th>Notes</th></tr><tr><td><code>items</code> <span class="req">required</span></td><td>list of <a href="#schema-AuditEntry">AuditEntry</a></td><td></td></tr><tr><td><code>nextCursor</code></td><td>string</td><td><p>Absent on the last page</p></td></tr></table><details><summary>Example</summary><pre>{
+  &#34;items&#34;: [
+    {
+      &#34;action&#34;: &#34;user.update&#34;,
+      &#34;actor&#34;: &#34;admin&#34;,
+      &#34;actorId&#34;: &#34;admin&#34;,
+      &#34;at&#34;: &#34;2026-12-24T09:00:00Z&#34;,
+      &#34;changes&#34;: {
+        &#34;active&#34;: {
+          &#34;from&#34;: true,
+          &#34;to&#34;: false
+        }
+      },
+      &#34;requestId&#34;: &#34;R1&#34;,
+      &#34;targetId&#34;: &#34;K3QF7Z2MXA&#34;
+    }
+  ]
+}</pre></details><p><b>400</b> <code>bad_cursor</code></p><p><b>401</b> <code>not_signed_in</code></p><p><b>403</b> <code>forbidden, password_change_required</code></p><p><b>422</b> <code>invalid_fields</code></p><p><b>500</b> <code>internal</code></p><p><b>501</b> <code>not_implemented</code></p></section><section id="get-api-audit-citizens"><h3><code>GET /api/audit/citizens</code> <span class="planned">planned</span></h3><p><b>Views and changes of citizens of another annexe</b></p><p>Newest first. Read only: entries are never changed.</p><p>Roles: admin. Build step 6.</p><h4>Parameters</h4><table><tr><th>Name</th><th>In</th><th>Type</th><th>Notes</th></tr><tr><td><code>userId</code></td><td>query</td><td>string</td><td></td></tr><tr><td><code>citizenId</code></td><td>query</td><td>string</td><td></td></tr><tr><td><code>from</code></td><td>query</td><td>string</td><td>format: <code>date</code></td></tr><tr><td><code>to</code></td><td>query</td><td>string</td><td>format: <code>date</code></td></tr><tr><td><code>cursor</code></td><td>query</td><td>string</td><td><p>nextCursor of the previous page. 50 items per page</p></td></tr></table><h4>Answers</h4><p><b>200</b> OK</p><p><code>application/json</code>: object</p><table><tr><th>Field</th><th>Type</th><th>Notes</th></tr><tr><td><code>items</code> <span class="req">required</span></td><td>list of <a href="#schema-CitizenAuditEntry">CitizenAuditEntry</a></td><td></td></tr><tr><td><code>nextCursor</code></td><td>string</td><td><p>Absent on the last page</p></td></tr></table><details><summary>Example</summary><pre>{
+  &#34;items&#34;: [
+    {
+      &#34;action&#34;: &#34;view&#34;,
+      &#34;at&#34;: &#34;2026-12-24T09:00:00Z&#34;,
+      &#34;citizenId&#34;: &#34;C7M2QK&#34;,
+      &#34;userId&#34;: &#34;K3QF7Z2MXA&#34;,
+      &#34;userOfficeId&#34;: &#34;annexe-1&#34;
+    }
+  ]
+}</pre></details><p><b>400</b> <code>bad_cursor</code></p><p><b>401</b> <code>not_signed_in</code></p><p><b>403</b> <code>forbidden, password_change_required</code></p><p><b>422</b> <code>invalid_fields</code></p><p><b>500</b> <code>internal</code></p><p><b>501</b> <code>not_implemented</code></p></section><h2 id="schemas">Schemas</h2><section id="schema-Problem"><h3>Problem</h3><table><tr><th>Field</th><th>Type</th><th>Notes</th></tr><tr><td><code>status</code> <span class="req">required</span></td><td>integer</td><td></td></tr><tr><td><code>code</code> <span class="req">required</span></td><td>string</td><td><p>Stable. Translate this.</p></td></tr><tr><td><code>title</code> <span class="req">required</span></td><td>string</td><td></td></tr><tr><td><code>detail</code></td><td>string</td><td><p>For developers</p></td></tr><tr><td><code>fields</code></td><td>object</td><td><p>Field name to reason code</p></td></tr><tr><td><code>params</code></td><td>object</td><td><p>Values for the translated message</p></td></tr><tr><td><code>requestId</code></td><td>string</td><td><p>Quote it when reporting a problem</p></td></tr></table></section><section id="schema-Label"><h3>Label</h3><table><tr><th>Field</th><th>Type</th><th>Notes</th></tr><tr><td><code>ar</code> <span class="req">required</span></td><td>string</td><td></td></tr><tr><td><code>fr</code> <span class="req">required</span></td><td>string</td><td></td></tr></table></section><section id="schema-PersonName"><h3>PersonName</h3><table><tr><th>Field</th><th>Type</th><th>Notes</th></tr><tr><td><code>first</code> <span class="req">required</span></td><td>string</td><td></td></tr><tr><td><code>last</code> <span class="req">required</span></td><td>string</td><td></td></tr></table></section><section id="schema-Name"><h3>Name</h3><table><tr><th>Field</th><th>Type</th><th>Notes</th></tr><tr><td><code>ar</code> <span class="req">required</span></td><td><a href="#schema-PersonName">PersonName</a></td><td></td></tr><tr><td><code>fr</code> <span class="req">required</span></td><td><a href="#schema-PersonName">PersonName</a></td><td></td></tr></table></section><section id="schema-Role"><h3>Role</h3><p>governor: placeholder for a later dashboard. Only sign in, me, password change and sign out</p><p>string one of: <code>admin, caid, counter, reception, auxiliaire, kiosk, governor</code></p></section><section id="schema-Status"><h3>Status</h3><p>string one of: <code>submitted, validated, refused_agent, refused_counter, signed, delivered, cancelled</code></p></section><section id="schema-User"><h3>User</h3><table><tr><th>Field</th><th>Type</th><th>Notes</th></tr><tr><td><code>id</code> <span class="req">required</span></td><td>string</td><td></td></tr><tr><td><code>username</code> <span class="req">required</span></td><td>string</td><td></td></tr><tr><td><code>name</code> <span class="req">required</span></td><td>string</td><td></td></tr><tr><td><code>roles</code> <span class="req">required</span></td><td>list of <a href="#schema-Role">Role</a></td><td></td></tr><tr><td><code>officeId</code></td><td>string</td><td><p>Absent for a governor, and for an admin without an annexe</p></td></tr><tr><td><code>quartierIds</code> <span class="req">required</span></td><td>list of string</td><td></td></tr><tr><td><code>sectorIds</code> <span class="req">required</span></td><td>list of string</td><td></td></tr><tr><td><code>active</code> <span class="req">required</span></td><td>boolean</td><td></td></tr><tr><td><code>version</code> <span class="req">required</span></td><td>integer</td><td><p>Send it back when changing the account</p>format: <code>int64</code></td></tr><tr><td><code>mustChangePassword</code> <span class="req">required</span></td><td>boolean</td><td><p>While true, only me, logout and password work. Show the password change screen</p></td></tr></table></section><section id="schema-Account"><h3>Account</h3><p>A user as an admin or caïd sees it</p><p><a href="#schema-User">User</a> and object </p><table><tr><th>Field</th><th>Type</th><th>Notes</th></tr><tr><td><code>createdAt</code> <span class="req">required</span></td><td>string</td><td>format: <code>date-time</code></td></tr><tr><td><code>updatedAt</code> <span class="req">required</span></td><td>string</td><td>format: <code>date-time</code></td></tr><tr><td><code>passwordExpiresAt</code></td><td>string</td><td><p>Only while the password is temporary</p>format: <code>date-time</code></td></tr><tr><td><code>lockedUntil</code></td><td>string</td><td><p>Only on GET /api/users/{id}, while a device has to wait</p>format: <code>date-time</code></td></tr></table></section><section id="schema-LoginResult"><h3>LoginResult</h3><table><tr><th>Field</th><th>Type</th><th>Notes</th></tr><tr><td><code>user</code> <span class="req">required</span></td><td><a href="#schema-User">User</a></td><td></td></tr><tr><td><code>expiresAt</code> <span class="req">required</span></td><td>string</td><td>format: <code>date-time</code></td></tr><tr><td><code>token</code></td><td>string</td><td><p>Only for client mobile</p></td></tr></table></section><section id="schema-Session"><h3>Session</h3><table><tr><th>Field</th><th>Type</th><th>Notes</th></tr><tr><td><code>id</code> <span class="req">required</span></td><td>string</td><td></td></tr><tr><td><code>client</code> <span class="req">required</span></td><td>string</td><td>one of: <code>web, mobile</code></td></tr><tr><td><code>ip</code> <span class="req">required</span></td><td>string</td><td></td></tr><tr><td><code>userAgent</code> <span class="req">required</span></td><td>string</td><td></td></tr><tr><td><code>createdAt</code> <span class="req">required</span></td><td>string</td><td>format: <code>date-time</code></td></tr><tr><td><code>lastSeenAt</code> <span class="req">required</span></td><td>string</td><td><p>Updated at most every 5 minutes</p>format: <code>date-time</code></td></tr><tr><td><code>expiresAt</code> <span class="req">required</span></td><td>string</td><td>format: <code>date-time</code></td></tr></table></section><section id="schema-Office"><h3>Office</h3><table><tr><th>Field</th><th>Type</th><th>Notes</th></tr><tr><td><code>id</code> <span class="req">required</span></td><td>string</td><td></td></tr><tr><td><code>name</code> <span class="req">required</span></td><td><a href="#schema-Label">Label</a></td><td></td></tr><tr><td><code>version</code> <span class="req">required</span></td><td>integer</td><td>format: <code>int64</code></td></tr></table></section><section id="schema-Quartier"><h3>Quartier</h3><table><tr><th>Field</th><th>Type</th><th>Notes</th></tr><tr><td><code>id</code> <span class="req">required</span></td><td>string</td><td></td></tr><tr><td><code>officeId</code> <span class="req">required</span></td><td>string</td><td></td></tr><tr><td><code>name</code> <span class="req">required</span></td><td><a href="#schema-Label">Label</a></td><td></td></tr><tr><td><code>covered</code> <span class="req">required</span></td><td>boolean</td><td><p>False when no active auxiliaire is assigned. Requests are still accepted: they go to the caïd</p></td></tr><tr><td><code>active</code></td><td>boolean</td><td><p>False once deactivated</p>x-status: <code>planned</code></td></tr><tr><td><code>version</code></td><td>integer</td><td><p>Send it back when changing the quartier</p>format: <code>int64</code>; x-status: <code>planned</code></td></tr></table></section><section id="schema-Sector"><h3>Sector</h3><table><tr><th>Field</th><th>Type</th><th>Notes</th></tr><tr><td><code>id</code> <span class="req">required</span></td><td>string</td><td></td></tr><tr><td><code>officeId</code> <span class="req">required</span></td><td>string</td><td></td></tr><tr><td><code>name</code> <span class="req">required</span></td><td><a href="#schema-Label">Label</a></td><td></td></tr><tr><td><code>quartierIds</code> <span class="req">required</span></td><td>list of string</td><td></td></tr><tr><td><code>active</code> <span class="req">required</span></td><td>boolean</td><td></td></tr><tr><td><code>version</code> <span class="req">required</span></td><td>integer</td><td>format: <code>int64</code></td></tr></table></section><section id="schema-Assignment"><h3>Assignment</h3><table><tr><th>Field</th><th>Type</th><th>Notes</th></tr><tr><td><code>userId</code> <span class="req">required</span></td><td>string</td><td></td></tr><tr><td><code>officeId</code> <span class="req">required</span></td><td>string</td><td></td></tr><tr><td><code>sectorIds</code> <span class="req">required</span></td><td>list of string</td><td></td></tr><tr><td><code>suspended</code> <span class="req">required</span></td><td>boolean</td><td><p>True while the account is disabled. The sectors are kept</p></td></tr><tr><td><code>version</code> <span class="req">required</span></td><td>integer</td><td>format: <code>int64</code></td></tr></table></section><section id="schema-Address"><h3>Address</h3><table><tr><th>Field</th><th>Type</th><th>Notes</th></tr><tr><td><code>quartierId</code> <span class="req">required</span></td><td>string</td><td></td></tr><tr><td><code>ar</code></td><td>string</td><td></td></tr><tr><td><code>fr</code></td><td>string</td><td></td></tr></table></section><section id="schema-CitizenInput"><h3>CitizenInput</h3><p>cin is required unless idType is residence_card or none; then idNumber is required (planned)</p><table><tr><th>Field</th><th>Type</th><th>Notes</th></tr><tr><td><code>cin</code></td><td>string</td><td><p>Present when the identity document is a CIN, which is always the case today</p></td></tr><tr><td><code>idType</code></td><td>string</td><td><p>Kind of identity document. Absent means cin. none: identified by the civil registry number</p>one of: <code>cin, residence_card, none</code>; x-status: <code>planned</code></td></tr><tr><td><code>idNumber</code></td><td>string</td><td><p>Residence card number when idType is residence_card, civil registry number when it is none</p>x-status: <code>planned</code></td></tr><tr><td><code>name</code> <span class="req">required</span></td><td><a href="#schema-Name">Name</a></td><td></td></tr><tr><td><code>birth</code> <span class="req">required</span></td><td>object</td><td><table><tr><th>Field</th><th>Type</th><th>Notes</th></tr><tr><td><code>date</code> <span class="req">required</span></td><td>string</td><td>format: <code>date</code></td></tr><tr><td><code>place</code> <span class="req">required</span></td><td>string</td><td></td></tr></table></td></tr><tr><td><code>gender</code> <span class="req">required</span></td><td>string</td><td>one of: <code>f, m</code></td></tr><tr><td><code>phone</code></td><td>string</td><td></td></tr><tr><td><code>address</code> <span class="req">required</span></td><td><a href="#schema-Address">Address</a></td><td></td></tr><tr><td><code>photoFileId</code></td><td>string</td><td></td></tr></table></section><section id="schema-Citizen"><h3>Citizen</h3><table><tr><th>Field</th><th>Type</th><th>Notes</th></tr><tr><td><code>id</code> <span class="req">required</span></td><td>string</td><td></td></tr><tr><td><code>cin</code></td><td>string</td><td><p>Present when the identity document is a CIN, which is always the case today</p></td></tr><tr><td><code>idType</code></td><td>string</td><td><p>Kind of identity document. Absent means cin. none: identified by the civil registry number</p>one of: <code>cin, residence_card, none</code>; x-status: <code>planned</code></td></tr><tr><td><code>idNumber</code></td><td>string</td><td><p>Residence card number when idType is residence_card, civil registry number when it is none</p>x-status: <code>planned</code></td></tr><tr><td><code>name</code> <span class="req">required</span></td><td><a href="#schema-Name">Name</a></td><td></td></tr><tr><td><code>birth</code> <span class="req">required</span></td><td>object</td><td><table><tr><th>Field</th><th>Type</th><th>Notes</th></tr><tr><td><code>date</code> <span class="req">required</span></td><td>string</td><td>format: <code>date</code></td></tr><tr><td><code>place</code> <span class="req">required</span></td><td>string</td><td></td></tr></table></td></tr><tr><td><code>gender</code> <span class="req">required</span></td><td>string</td><td>one of: <code>f, m</code></td></tr><tr><td><code>phone</code></td><td>string</td><td></td></tr><tr><td><code>address</code> <span class="req">required</span></td><td><a href="#schema-Address">Address</a></td><td></td></tr><tr><td><code>photoFileId</code></td><td>string</td><td></td></tr><tr><td><code>officeId</code> <span class="req">required</span></td><td>string</td><td></td></tr><tr><td><code>source</code> <span class="req">required</span></td><td>string</td><td>one of: <code>kiosk, reception</code></td></tr><tr><td><code>version</code> <span class="req">required</span></td><td>integer</td><td>format: <code>int64</code></td></tr></table></section><section id="schema-Visit"><h3>Visit</h3><table><tr><th>Field</th><th>Type</th><th>Notes</th></tr><tr><td><code>visitToken</code> <span class="req">required</span></td><td>string</td><td><p>Valid for 5 minutes</p></td></tr><tr><td><code>expiresAt</code> <span class="req">required</span></td><td>string</td><td>format: <code>date-time</code></td></tr><tr><td><code>name</code> <span class="req">required</span></td><td><a href="#schema-Name">Name</a></td><td></td></tr><tr><td><code>photoUrl</code></td><td>string</td><td><p>Read it with the visit token in X-Visit-Token</p></td></tr></table></section><section id="schema-RequestInput"><h3>RequestInput</h3><table><tr><th>Field</th><th>Type</th><th>Notes</th></tr><tr><td><code>typeId</code> <span class="req">required</span></td><td>string</td><td><p>An id of GET /api/certificate-types</p></td></tr><tr><td><code>language</code> <span class="req">required</span></td><td>string</td><td>one of: <code>ar, fr</code></td></tr><tr><td><code>purpose</code></td><td>string</td><td></td></tr></table></section><section id="schema-Request"><h3>Request</h3><table><tr><th>Field</th><th>Type</th><th>Notes</th></tr><tr><td><code>id</code> <span class="req">required</span></td><td>integer</td><td><p>The request number</p>format: <code>int64</code></td></tr><tr><td><code>typeId</code> <span class="req">required</span></td><td>string</td><td></td></tr><tr><td><code>status</code> <span class="req">required</span></td><td><a href="#schema-Status">Status</a></td><td></td></tr><tr><td><code>language</code> <span class="req">required</span></td><td>string</td><td>one of: <code>ar, fr</code></td></tr><tr><td><code>purpose</code></td><td>string</td><td></td></tr><tr><td><code>citizenId</code> <span class="req">required</span></td><td>string</td><td></td></tr><tr><td><code>citizen</code> <span class="req">required</span></td><td>object</td><td><table><tr><th>Field</th><th>Type</th><th>Notes</th></tr><tr><td><code>cin</code></td><td>string</td><td><p>Present when the identity document is a CIN, which is always the case today</p></td></tr><tr><td><code>idType</code></td><td>string</td><td><p>Kind of identity document. Absent means cin. none: identified by the civil registry number</p>one of: <code>cin, residence_card, none</code>; x-status: <code>planned</code></td></tr><tr><td><code>idNumber</code></td><td>string</td><td><p>Residence card number when idType is residence_card, civil registry number when it is none</p>x-status: <code>planned</code></td></tr><tr><td><code>name</code> <span class="req">required</span></td><td><a href="#schema-Name">Name</a></td><td></td></tr><tr><td><code>address</code> <span class="req">required</span></td><td><a href="#schema-Address">Address</a></td><td></td></tr></table></td></tr><tr><td><code>officeId</code> <span class="req">required</span></td><td>string</td><td></td></tr><tr><td><code>quartierId</code> <span class="req">required</span></td><td>string</td><td></td></tr><tr><td><code>sectorId</code></td><td>string</td><td><p>Set when an auxiliaire validates</p></td></tr><tr><td><code>idCheck</code> <span class="req">required</span></td><td>object, null</td><td><table><tr><th>Field</th><th>Type</th><th>Notes</th></tr><tr><td><code>by</code> <span class="req">required</span></td><td>string</td><td></td></tr><tr><td><code>at</code> <span class="req">required</span></td><td>string</td><td>format: <code>date-time</code></td></tr></table></td></tr><tr><td><code>createdAt</code> <span class="req">required</span></td><td>string</td><td>format: <code>date-time</code></td></tr><tr><td><code>version</code> <span class="req">required</span></td><td>integer</td><td>format: <code>int64</code></td></tr></table></section><section id="schema-HistoryEntry"><h3>HistoryEntry</h3><table><tr><th>Field</th><th>Type</th><th>Notes</th></tr><tr><td><code>event</code> <span class="req">required</span></td><td>string</td><td>one of: <code>created, printed, id_checked, validate, refuse, sign, reject, deliver, cancel, change_address</code></td></tr><tr><td><code>at</code> <span class="req">required</span></td><td>string</td><td>format: <code>date-time</code></td></tr><tr><td><code>userId</code> <span class="req">required</span></td><td>string</td><td></td></tr><tr><td><code>reasonId</code></td><td>string</td><td></td></tr><tr><td><code>comment</code></td><td>string</td><td></td></tr><tr><td><code>fromOfficeId</code></td><td>string</td><td><p>Set when the request moved to another annexe</p></td></tr><tr><td><code>toOfficeId</code></td><td>string</td><td></td></tr></table></section><section id="schema-RequestDetail"><h3>RequestDetail</h3><p><a href="#schema-Request">Request</a> and object </p><table><tr><th>Field</th><th>Type</th><th>Notes</th></tr><tr><td><code>history</code> <span class="req">required</span></td><td>list of <a href="#schema-HistoryEntry">HistoryEntry</a></td><td></td></tr></table></section><section id="schema-Message"><h3>Message</h3><table><tr><th>Field</th><th>Type</th><th>Notes</th></tr><tr><td><code>id</code> <span class="req">required</span></td><td>string</td><td></td></tr><tr><td><code>requestId</code> <span class="req">required</span></td><td>integer</td><td>format: <code>int64</code></td></tr><tr><td><code>phone</code> <span class="req">required</span></td><td>string</td><td></td></tr><tr><td><code>text</code> <span class="req">required</span></td><td>string</td><td></td></tr><tr><td><code>status</code> <span class="req">required</span></td><td>string</td><td>one of: <code>queued, sent, failed</code></td></tr><tr><td><code>attempts</code> <span class="req">required</span></td><td>integer</td><td></td></tr><tr><td><code>createdAt</code> <span class="req">required</span></td><td>string</td><td>format: <code>date-time</code></td></tr></table></section><section id="schema-AuditEntry"><h3>AuditEntry</h3><table><tr><th>Field</th><th>Type</th><th>Notes</th></tr><tr><td><code>at</code> <span class="req">required</span></td><td>string</td><td>format: <code>date-time</code></td></tr><tr><td><code>actorId</code> <span class="req">required</span></td><td>string</td><td><p>Empty for the command line</p></td></tr><tr><td><code>actor</code> <span class="req">required</span></td><td>string</td><td>one of: <code>admin, command</code></td></tr><tr><td><code>targetId</code> <span class="req">required</span></td><td>string</td><td></td></tr><tr><td><code>action</code> <span class="req">required</span></td><td>string</td><td><p>For example user.update or office.create</p></td></tr><tr><td><code>changes</code> <span class="req">required</span></td><td>object</td><td></td></tr><tr><td><code>requestId</code> <span class="req">required</span></td><td>string</td><td></td></tr></table></section><section id="schema-CitizenAuditEntry"><h3>CitizenAuditEntry</h3><table><tr><th>Field</th><th>Type</th><th>Notes</th></tr><tr><td><code>at</code> <span class="req">required</span></td><td>string</td><td>format: <code>date-time</code></td></tr><tr><td><code>userId</code> <span class="req">required</span></td><td>string</td><td></td></tr><tr><td><code>userOfficeId</code></td><td>string</td><td></td></tr><tr><td><code>citizenId</code> <span class="req">required</span></td><td>string</td><td></td></tr><tr><td><code>action</code> <span class="req">required</span></td><td>string</td><td></td></tr><tr><td><code>fromOfficeId</code></td><td>string</td><td></td></tr><tr><td><code>toOfficeId</code></td><td>string</td><td></td></tr></table></section><section id="schema-CertificateType"><h3>CertificateType</h3><table><tr><th>Field</th><th>Type</th><th>Notes</th></tr><tr><td><code>id</code> <span class="req">required</span></td><td>string</td><td><p>Short code chosen at creation, for example residence. It never changes</p></td></tr><tr><td><code>name</code> <span class="req">required</span></td><td><a href="#schema-Label">Label</a></td><td></td></tr><tr><td><code>active</code> <span class="req">required</span></td><td>boolean</td><td><p>A deactivated one cannot be picked. Past requests keep it</p></td></tr><tr><td><code>version</code> <span class="req">required</span></td><td>integer</td><td>format: <code>int64</code></td></tr></table></section><section id="schema-RefusalReason"><h3>RefusalReason</h3><table><tr><th>Field</th><th>Type</th><th>Notes</th></tr><tr><td><code>id</code> <span class="req">required</span></td><td>string</td><td><p>Short code chosen at creation. It never changes</p></td></tr><tr><td><code>label</code> <span class="req">required</span></td><td><a href="#schema-Label">Label</a></td><td></td></tr><tr><td><code>active</code> <span class="req">required</span></td><td>boolean</td><td><p>A deactivated one cannot be picked. Past requests keep it</p></td></tr><tr><td><code>version</code> <span class="req">required</span></td><td>integer</td><td>format: <code>int64</code></td></tr></table></section></body></html>
